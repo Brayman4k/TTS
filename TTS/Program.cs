@@ -28,7 +28,7 @@ namespace TTS
             if (!mutex.WaitOne(0, false))
             {
                 var form = new Form1(args[1], args[2], args[3]);
-
+                
                 form.AtualizarTextoTTS(args[1], args[2], args[3]);
                 //Process[] pname = Process.GetProcessesByName(AppDomain.CurrentDomain.FriendlyName.Remove(AppDomain.CurrentDomain.FriendlyName.Length - 4));
                 //if (pname.Length > 1)

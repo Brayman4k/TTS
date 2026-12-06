@@ -361,3 +361,14 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local credentials: never commit service-account keys
+*.json
+*.pfx
+*.pem
+*.key
+*.dat
+*.wav
+
+# Release packaging output
+dist/
+setup-work/

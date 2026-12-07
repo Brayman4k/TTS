@@ -372,3 +372,6 @@ FodyWeavers.xsd
 # Release packaging output
 dist/
 setup-work/
+
+# Local code graph and machine-specific analysis
+graphify-out/

@@ -1,143 +1,117 @@
-# TTS do Braya
+# TTS 4K
 
-**Transforme mensagens da live em voz, usando sua própria conta Google Cloud.**
+Transforme texto e mensagens da live em voz usando **Google Cloud ou ElevenLabs**, com sua própria conta.
 
-[Baixar para Windows](https://github.com/Brayman4k/TTS/releases/latest) · [Tutorial completo](TUTORIAL.md) · [Relatar um problema](https://github.com/Brayman4k/TTS/issues)
+[Baixar instalador](https://github.com/Brayman4k/TTS/releases/download/v1.4.3/TTS-4K-1.4.3-Setup.exe) · [Versão portátil](https://github.com/Brayman4k/TTS/releases/download/v1.4.3/TTS-4K-1.4.3-Portable.zip) · [Tutorial](TUTORIAL.md)
 
-![Como o TTS do Braya funciona](docs/images/como-funciona.svg)
+## Versão 1.4.3
 
-## 1. O que o projeto faz
+- Tema preto, cinza e vermelho, com texto claro nos controles e configurações em janela separada.
+- Lista da ElevenLabs mostra os nomes das vozes, sem os IDs técnicos.
+- Histórico com reprodução, seleção múltipla, exclusão e salvamento permanente; limpeza automática dos áudios recentes.
+- Minimizar ou fechar para a bandeja, com opções independentes, e janela sempre visível.
+- Volume de 0 a 100%, mudo, pausar/continuar, repetir e salvar o último áudio em WAV.
+- Login Twitch pelo navegador, escolha de recompensa com mensagem e fila de resgates.
+- Campo de idioma visível somente no Google; modelo visível somente na ElevenLabs.
 
-O TTS do Braya é um aplicativo para Windows que converte texto em áudio com o **Google Cloud Text-to-Speech**. Você pode digitar uma frase na janela ou chamar o programa a partir do seu bot de live.
+- Seletor de provedor: Google Cloud ou ElevenLabs.
+- Vozes carregadas da API do provedor, sem lista fixa no programa.
+- Google: vozes filtradas pelo idioma selecionado; escolha salva por idioma.
+- ElevenLabs: todas as páginas de vozes da conta e modelos que oferecem Text to Speech.
+- Voz e modelo escolhidos ficam salvos para as próximas execuções e chamadas pelo bot.
+- Chaves separadas e protegidas com DPAPI para o usuário atual do Windows.
+- Parar cancela a requisição pendente e impede a reprodução tardia. Uma geração já aceita pelo provedor pode consumir créditos.
+- Alterar o volume afeta a reprodução atual, sem nova chamada à API e sem mudar o volume dos outros aplicativos.
 
-- Vozes em português brasileiro, português de Portugal, espanhol e inglês.
-- Controles de volume e reprodução.
-- Importação, troca e remoção da sua própria chave JSON.
-- Credencial protegida pelo Windows, separada dos arquivos do programa.
-- Nenhuma chave do autor incluída no instalador ou no código.
+A lista retornada pela API não garante acesso a todas as vozes ou modelos: permissões, plano e limites do provedor continuam valendo. Não há troca automática de provedor nem repetição automática de gerações pagas.
 
-**O programa não se conecta sozinho ao chat da Twitch.** Para ler mensagens automaticamente, configure seu bot para executar o aplicativo com os argumentos descritos abaixo.
+## Baixar e configurar
 
-## 2. O que você precisa
+Windows 10/11 de 64 bits, .NET Framework 4.7.2 ou superior e internet.
 
-| Requisito | Detalhe |
-| --- | --- |
-| Windows | Windows 10 ou 11 de 64 bits, com interface gráfica |
-| .NET Framework | Versão 4.7.2 ou superior; [download oficial Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net472) |
-| Internet | Necessária para gerar o áudio |
-| Google Cloud | Projeto próprio, faturamento ativo e Cloud Text-to-Speech API habilitada |
-| Credencial | Arquivo JSON de uma conta de serviço do seu projeto |
-| Integração com a live | Bot capaz de executar um programa com argumentos; OBS para capturar o áudio |
+1. Instale `TTS-4K-1.4.3-Setup.exe` ou extraia todo o pacote portátil.
+2. Abra **TTS 4K → Configurações → Voz e API** e escolha o provedor.
+3. Clique em **Configurar Google Cloud...** para importar o JSON de conta de serviço, ou **Configurar ElevenLabs...** para colar sua API key.
+4. O aplicativo consulta as vozes da API. Use **Atualizar vozes** para atualizar a lista.
+5. Escolha uma voz e, no ElevenLabs, um modelo. Na primeira utilização, a seleção é manual.
+6. Volte à tela principal, digite uma frase e clique em **Gerar e falar**. A geração consome a cota/créditos da sua conta.
 
-A API pode gerar **cobranças na sua conta Google Cloud**. Consulte os [preços oficiais](https://cloud.google.com/text-to-speech/pricing) e acompanhe as cotas. O projeto não oferece uso gratuito ilimitado. Alertas de orçamento não interrompem automaticamente o consumo.
+No Google, escolha o idioma antes da voz. No ElevenLabs, o idioma é inferido pelo modelo a partir do texto; o seletor de idioma do Google fica oculto. Escolha uma voz/modelo adequado ao idioma desejado.
 
-## 3. Baixar e instalar
+O instalador não tem assinatura digital. Os hashes SHA-256 acompanham os pacotes.
 
-1. Abra [Releases](https://github.com/Brayman4k/TTS/releases/latest).
-2. Baixe **TTS-do-Braya-1.1.0-Setup.exe**.
-3. Execute o instalador no usuário do Windows que utilizará o TTS.
-4. Abra **TTS do Braya** pelo menu Iniciar.
-5. Configure sua chave conforme as próximas seções.
+## Integração com bots de live
 
-A instalação é feita em `%LOCALAPPDATA%\Programs\BrayaTTS`, sem exigir administrador. Para desinstalar, use **Configurações do Windows → Aplicativos → TTS do Braya**. A credencial local é preservada; se quiser removê-la, clique em **Remover chave** antes de desinstalar.
+A integração nativa está em **Configurações → Twitch**. Clique em **Conectar com Twitch**, autorize a conta do canal no navegador, escolha uma recompensa que exija texto e clique em **Iniciar resgates**. O usuário não precisa copiar tokens ou cadastrar um aplicativo.
 
-O instalador não possui assinatura digital. Confira a origem do download e o SHA-256 publicado no Release. Há também uma versão portátil: extraia todo o ZIP, mantendo o executável e as DLLs juntos.
+O login usa OAuth com PKCE e permissão `channel:read:redemptions`. A sessão fica criptografada com DPAPI. EventSub WebSocket recebe os resgates e tenta reconectar após uma queda; eventos perdidos durante a desconexão não são recuperados automaticamente. O TTS não cria recompensas, conclui resgates nem devolve pontos: revise falhas e descartes no painel da Twitch.
 
-## 4. Criar o projeto Google e obter o JSON
+A fila guarda até 30 mensagens em memória. Mensagens vazias, duplicadas ou acima do limite configurado são ignoradas (padrão: 300 caracteres). Falha na geração pausa a fila. **Parar** também pausa a fila; **Retomar fila** continua as pendentes. **Pausar fila** deixa o áudio atual terminar. **Limpar fila** remove apenas as pendentes. Encerrar o aplicativo descarta a fila. Não há repetição automática de uma geração paga que falhou.
 
-![Guia ilustrado para obter o JSON](docs/images/google-json.svg)
-
-### 4.1 Preparar o projeto
-
-1. Entre no [Console do Google Cloud](https://console.cloud.google.com/).
-2. No seletor de projetos, crie um projeto ou escolha um projeto seu.
-3. Em **Faturamento**, vincule uma conta de faturamento ao projeto.
-4. Vá a **APIs e serviços → Biblioteca**.
-5. Pesquise **Cloud Text-to-Speech API**, abra o resultado correspondente e clique em **Ativar**.
-
-### 4.2 Criar a conta de serviço
-
-1. No mesmo projeto, abra **IAM e administrador → Contas de serviço**.
-2. Clique em **Criar conta de serviço**.
-3. Use um nome fácil de reconhecer, como `tts-live`, e conclua a criação.
-4. Não conceda Proprietário, Editor ou permissões de Storage por conveniência. O aplicativo apenas sintetiza áudio. Se a organização exigir permissões adicionais para consumir APIs, peça ao administrador somente as necessárias.
-
-### 4.3 Baixar a chave JSON
-
-1. Abra a conta de serviço que você acabou de criar.
-2. Entre na aba **Chaves**.
-3. Clique em **Adicionar chave → Criar nova chave**.
-4. Escolha **JSON** e clique em **Criar**.
-5. Guarde o arquivo baixado em uma pasta privada no computador.
-
-**Esse arquivo contém uma chave privada. Não envie ao autor, não compartilhe na live e não publique no GitHub.** Não é uma API key do AI Studio/Gemini. Caso sua organização bloqueie a criação de chaves, consulte o administrador.
-
-## 5. Inserir a chave e testar
-
-![Guia ilustrado de configuração do aplicativo](docs/images/configurar-app.svg)
-
-1. Abra o aplicativo sem argumentos.
-2. Clique em **Configurar Google Cloud...**.
-3. Selecione o JSON baixado do Google Cloud.
-4. Aguarde a confirmação de que a chave foi salva.
-5. Digite uma frase curta, escolha **Portugues-BR** e clique em **Falar**.
-6. Confira a mensagem **Conexão confirmada** e se ouviu o áudio no dispositivo correto.
-
-A confirmação de importação valida o arquivo; o teste de conexão só acontece ao gerar áudio. Em outra conta do Windows ou outro computador, importe a chave novamente.
-
-## 6. Integrar com seu bot de live
-
-Configure a ação do bot para executar o aplicativo com texto, usuário e idioma:
+Para bots externos capazes de executar um programa com argumentos:
 
 ```text
-TTS.exe "Olá, pessoal!" "Visitante" "Portugues-BR"
+"TTS 4K.exe" "Olá, pessoal!" "Visitante" "Portugues-BR"
 ```
 
-No instalador, o executável fica em `%LOCALAPPDATA%\Programs\BrayaTTS\TTS.exe`. Use o caminho completo na configuração do bot. Os idiomas aceitos são `Portugues-BR`, `Portugues-PT`, `Espanhol` e `Ingles`. Usuário e idioma são opcionais.
+Configure o provedor e a voz pela interface primeiro, no mesmo usuário do Windows do bot. O programa usa o provedor salvo e consulta a API para restaurar a voz selecionada. Uma voz removida ou indisponível exige nova escolha; outra voz não é escolhida silenciosamente.
 
-Configure a chave primeiro e execute o bot no mesmo usuário do Windows. Cada execução abre uma janela; não existe fila compartilhada entre processos. Serialize os acionamentos no bot para evitar falas simultâneas. Passe mensagens como argumentos, sem concatenar conteúdo do chat em comandos de PowerShell/cmd.
+O terceiro argumento controla o idioma no Google: `Portugues-BR`, `Portugues-PT`, `Espanhol` ou `Ingles`. No ElevenLabs vale a voz/modelo salva. Cada chamada abre sua própria janela; serialize os acionamentos no bot para evitar falas sobrepostas. Passe argumentos sem concatenar conteúdo do chat em comandos de shell. Capture a saída de áudio no OBS.
 
-No OBS, capture a saída do aplicativo ou o dispositivo de áudio usado pelo Windows, conforme sua configuração.
+## Instalação, atualização e privacidade
 
-## 7. Privacidade e credenciais
+A instalação usa `%LOCALAPPDATA%\Programs\TTS4K`, o executável é `TTS 4K.exe` e o menu Iniciar mostra **TTS 4K**. Atualize os caminhos em bots externos para o novo executável. Na primeira abertura, o programa migra a pasta de dados da versão anterior para `%LOCALAPPDATA%\TTS4K`, preservando chaves, preferências e histórico. Se a pasta nova já existir, ela não é sobrescrita nem mesclada automaticamente. Feche versões antigas antes de atualizar. Os arquivos da instalação anterior não são apagados automaticamente.
 
-O JSON importado é armazenado com **DPAPI do Windows para o usuário atual** em `%LOCALAPPDATA%\BrayaTTS\google-credential.dat`. Não é preciso configurar variáveis de ambiente. A proteção em disco não impede acesso por programas executados na mesma conta do Windows.
+Configurações em `%LOCALAPPDATA%\TTS4K`:
 
-O JSON original não é apagado. **Remover chave** apaga a configuração local do TTS, sem revogar a chave no Google Cloud. Para revogar, exclua a chave na aba **Chaves** da conta de serviço. O texto de síntese é enviado ao Google Cloud; o áudio fica em memória.
+- `google-credential.dat`: JSON Google criptografado.
+- `elevenlabs-credential.dat`: API key ElevenLabs criptografada.
+- `speech-options.json`: vozes, janela, volume e recompensa; não contém chaves.
+- `twitch-session.dat`: tokens Twitch criptografados.
 
-## 8. Problemas comuns
+DPAPI protege os arquivos em disco, mas programas na mesma conta do Windows podem acessá-los. **Remover chave** remove somente a chave local do provedor selecionado; revogue-a no painel do provedor se necessário. A desinstalação preserva as credenciais e preferências. Nenhuma chave é incluída nos pacotes.
 
-| Problema | O que verificar |
-| --- | --- |
-| Chave não importada | Use o JSON original de uma conta de serviço e confira a permissão de leitura |
-| Acesso negado | Projeto, API habilitada, faturamento e permissões da conta de serviço |
-| Chave recusada | Chave/conta ativa e relógio do Windows correto |
-| Cota esgotada | Limites e faturamento no Console do Google Cloud |
-| Áudio gerado sem som | Volume do TTS, mixer do Windows e dispositivo de saída |
-| Aplicativo não abre | Runtime .NET Framework e arquivos completos da instalação |
+O texto e o nome do espectador, quando informado, são enviados ao provedor selecionado. Com o histórico ativado (padrão), o áudio e o texto lido também são armazenados em `%LOCALAPPDATA%\TTS4K\AudioHistory`. Com ele desativado, novas gerações ficam somente na memória, salvo exportação manual. O WAV exportado mantém o volume original da geração. Não há garantia de retenção zero no provedor. No ElevenLabs, o áudio PCM de 24 kHz é convertido para WAV em memória.
 
-Consulte o [tutorial completo](TUTORIAL.md) para troca de chave e diagnóstico.
+## Janela e bandeja
 
-## 9. Compilar o projeto
+Em **Configurações → Aplicativo**, escolha minimizar para a bandeja, manter aberto ao fechar ou manter a janela sempre visível. As opções de bandeja começam desativadas. Dê dois cliques no ícone para restaurar; use **Sair** no menu do ícone para encerrar.
 
-Use Visual Studio 2022 ou Build Tools com desenvolvimento desktop .NET e targeting pack do .NET Framework 4.7.2:
+Atalhos na tela principal: **Ctrl+Enter** gera e fala, **Esc** interrompe, **Ctrl+,** abre configurações. Repetir e salvar o último áudio não geram chamadas à API.
+
+## Twitch: configuração do distribuidor
+
+O Client ID público é configurado uma vez em `TTS/App.config`, chave `TwitchClientId`, e acompanha o pacote. Não é um segredo. Nunca distribua Client Secret. No console Twitch, o aplicativo deve ser **Public**, com retorno exato `http://localhost:43871/`. O callback escuta somente o loopback durante a autorização, por no máximo cinco minutos. O usuário final apenas faz login no navegador.
+
+Kick e YouTube ainda não estão integrados nesta versão.
+
+## Compilar e verificar
+
+Visual Studio 2022/Build Tools, desenvolvimento desktop .NET e targeting pack 4.7.2:
 
 ```powershell
 nuget restore TTS.sln
 msbuild TTS.sln /p:Configuration=Release /p:SignManifests=false
+powershell -NoProfile -File tests/run.ps1
 powershell -NoProfile -File installer/build.ps1
 ```
 
-O instalador é empacotado com o IExpress do Windows. Os scripts estão em [installer](installer). Não distribua arquivos JSON de credenciais nem o instalador antigo de 2022.
+A versão 1.4.3 foi compilada em Release. A nova interface, instalação, migração, histórico e integração Twitch ainda precisam de validação manual completa. Consulte [VALIDACAO.md](VALIDACAO.md) para o histórico e [validação 1.4.3](VALIDACAO-1.4.3.md) para o escopo desta entrega.
 
-## 10. Estado desta versão
+## Referências
 
-Versão **1.1.0**, com configuração individual de credenciais. Compilação, testes locais de armazenamento e interface foram verificados. A síntese autenticada com uma conta Google real ainda precisa ser validada pelo usuário; o botão **Falar** permite fazer esse teste após configurar o projeto. As bibliotecas Google/gRPC são herdadas do projeto original e ainda não passaram por uma modernização completa.
+- [Google: listar vozes](https://docs.cloud.google.com/text-to-speech/docs/reference/rest/v1/voices/list)
+- [ElevenLabs: listar vozes](https://elevenlabs.io/docs/api-reference/voices/search)
+- [ElevenLabs: gerar áudio](https://elevenlabs.io/docs/api-reference/text-to-speech/convert)
 
-## Referências oficiais
+## Histórico de áudios
 
-- [Primeiros passos do Google Cloud Text-to-Speech](https://docs.cloud.google.com/text-to-speech/docs/get-started)
-- [Criar e excluir chaves de contas de serviço](https://docs.cloud.google.com/iam/docs/keys-create-delete)
-- [Autenticação do Text-to-Speech](https://docs.cloud.google.com/text-to-speech/docs/authentication)
+Abra **Histórico** na tela principal. Selecione um item para ouvir (ou dê dois cliques). Use Ctrl/Shift para selecionar vários; **Excluir selecionados** pede confirmação e remove os WAVs e suas descrições. Reproduzir não chama a API. Ao ouvir pelo histórico, a fila Twitch é pausada para evitar sobreposição.
 
-Os guias visuais são ilustrações do fluxo, não capturas do Console do Google. A posição e o idioma dos menus podem variar.
+**Salvar selecionados** guarda os itens na subpasta `AudioHistory/Salvos`, com estado **Salvo** na lista. Eles ficam fora da limpeza automática; o espaço deles aparece separado. A exclusão manual pode remover recentes e salvos. Arquivos exportados com **Salvar WAV** não são afetados.
+
+Em **Configurações → Histórico**, ajuste o salvamento de novas gerações, a retenção (padrão 7 dias) e o limite dos recentes (padrão 250 MB). **Aplicar e limpar recentes** salva os limites e os aplica imediatamente. A manutenção também roda ao abrir o aplicativo, após gerar áudio e a cada hora. Os mais antigos são removidos primeiro. Salvos podem ultrapassar o limite e precisam ser excluídos manualmente. Desativar o salvamento não apaga o histórico existente nem desativa a retenção dos recentes.
+
+Até a versão 1.3.0, os áudios ficavam apenas em memória, exceto exportações; não havia um cache de áudio em `%TEMP%`. A versão 1.4.3 usa a pasta própria acima. Desinstalar preserva o histórico, assim como as credenciais. Para removê-lo, selecione os itens na tela de histórico antes de desinstalar.
+
+O campo **Nome antes da mensagem (opcional)** acrescenta “Nome falou:” à mensagem manual. Nos resgates, o nome vem da Twitch, conforme a opção de leitura do nome.

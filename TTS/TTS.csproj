@@ -7,7 +7,7 @@
     <ProjectGuid>{221C6164-04E2-45F3-878D-A9FD429A5E71}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>TTS</RootNamespace>
-    <AssemblyName>TTS</AssemblyName>
+    <AssemblyName>TTS 4K</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
@@ -25,9 +25,9 @@
     <UpdatePeriodically>false</UpdatePeriodically>
     <UpdateRequired>false</UpdateRequired>
     <MapFileExtensions>false</MapFileExtensions>
-    <ProductName>Twitch To TTS</ProductName>
+    <ProductName>TTS 4K</ProductName>
     <PublisherName>Brayman4k</PublisherName>
-    <SuiteName>TTS-V0.01</SuiteName>
+    <SuiteName>TTS 4K</SuiteName>
     <OpenBrowserOnPublish>false</OpenBrowserOnPublish>
     <ApplicationRevision>1</ApplicationRevision>
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
@@ -141,6 +141,7 @@
       <HintPath>..\packages\System.Buffers.4.4.0\lib\netstandard2.0\System.Buffers.dll</HintPath>
     </Reference>
     <Reference Include="System.Core" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Memory, Version=4.0.1.1, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Memory.4.5.3\lib\netstandard2.0\System.Memory.dll</HintPath>
     </Reference>
@@ -167,6 +168,14 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CredentialStore.cs" />
+    <Compile Include="SpeechOptions.cs" />
+    <Compile Include="StudioInterface.cs" />
+    <Compile Include="WavePlayer.cs" />
+    <Compile Include="AudioHistory.cs" />
+    <Compile Include="HistoryInterface.cs" />
+    <Compile Include="TwitchClient.cs" />
+    <Compile Include="TwitchInterface.cs" />
+    <Compile Include="ElevenLabsClient.cs" />
     <Compile Include="Form1.cs">
       <SubType>Form</SubType>
     </Compile>

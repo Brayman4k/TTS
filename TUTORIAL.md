@@ -1,4 +1,22 @@
-# Configurar sua conta Google Cloud no TTS do Braya
+# Configurar Google Cloud e ElevenLabs no TTS 4K
+
+Escolha o provedor em **Configurações → Voz e API**. As chaves são independentes e as vozes são carregadas da API. Na tela principal, use **Gerar e falar**.
+
+## ElevenLabs
+
+1. Crie uma API key no painel ElevenLabs, em Developers → API Keys. Habilite acesso a Text to Speech, Voices e Models conforme as permissões disponíveis na conta.
+2. Escolha **ElevenLabs** no TTS 4K e clique em **Configurar ElevenLabs...**. Cole a chave na janela do aplicativo; não a envie no chat.
+   Use o valor secreto da chave, exibido ao criar ou regenerar a chave, e não o ID da chave. O erro `api_key_id_used_as_api_key` indica que foi informado o ID.
+3. O aplicativo consulta as vozes e modelos. Se necessário, clique em **Atualizar vozes**.
+4. Selecione uma voz e um modelo com suporte a TTS. A escolha fica salva.
+5. Digite uma frase curta e clique em **Gerar e falar**. A geração pode consumir créditos. Carregar a lista não gera áudio.
+
+O idioma é inferido a partir do texto; escolha uma voz/modelo apropriado. Vozes privadas ou clonadas aparecem conforme o acesso da sua conta. A listagem não garante que seu plano permita gerar com todas elas. Se a chave for recusada, confira as permissões; se a cota acabar, consulte o painel ElevenLabs.
+
+## Google Cloud
+
+Após importar o JSON, escolha o idioma, atualize as vozes e selecione uma voz retornada pela API antes de clicar em **Gerar e falar**. A voz é salva por idioma. Não há voz Wavenet fixa.
+
 
 Você precisará de uma conta Google e de um projeto próprio no Google Cloud. Este aplicativo usa uma **chave JSON de conta de serviço**, não uma chave de API do Google AI Studio/Gemini.
 
@@ -34,22 +52,22 @@ Referências: [criar e excluir chaves de contas de serviço](https://docs.cloud.
 
 ![Configuração no aplicativo](docs/images/configurar-app.svg)
 
-1. Baixe o instalador em [Releases](https://github.com/Brayman4k/TTS/releases/latest), execute-o e abra TTS do Braya no menu Iniciar. Como alternativa, extraia todo o pacote portátil, mantendo o executável e suas dependências juntos.
-2. Abra `TTS.exe` sem argumentos.
-3. Clique em **Configurar Google Cloud...**.
+1. Baixe o instalador em [Releases](https://github.com/Brayman4k/TTS/releases/latest), execute-o e abra TTS 4K no menu Iniciar. Como alternativa, extraia todo o pacote portátil, mantendo o executável e suas dependências juntos.
+2. Abra `TTS 4K.exe` sem argumentos.
+3. Abra **Configurações → Voz e API**, selecione **Google Cloud** e clique em **Configurar Google Cloud...**.
 4. Selecione o JSON baixado do Google Cloud.
-5. Aguarde a confirmação de que a chave foi salva. Isso confirma a leitura do arquivo; a conexão com o Google será testada ao gerar áudio.
-6. Escreva uma frase curta, como `Olá! Meu TTS está configurado.`, escolha o idioma e clique em **Falar**.
-7. A mensagem **Conexão confirmada** indica que a API gerou o áudio. Confira também se ouviu a frase no dispositivo correto.
+5. Escolha o idioma e uma voz carregada da API.
+6. Escreva uma frase curta, como `Olá! Meu TTS está configurado.`, escolha o idioma e clique em **Gerar e falar**.
+7. Confira se o áudio foi gerado e se ouviu a frase no dispositivo correto.
 
 O programa guarda uma cópia criptografada no seu perfil do Windows. Você não precisa selecionar a chave novamente a cada abertura. Em outro computador ou outro usuário do Windows, importe a chave novamente. O aplicativo não altera a variável `GOOGLE_APPLICATION_CREDENTIALS` e não usa configurações antigas dessa variável.
 
 ## 4. Usar nas mensagens da live
 
-Configure o bot da sua preferência para executar `TTS.exe` com a mensagem e o nome do espectador:
+Configure o bot da sua preferência para executar `TTS 4K.exe` com a mensagem e o nome do espectador:
 
 ```text
-TTS.exe "Mensagem de teste" "Espectador" "Portugues-BR"
+"TTS 4K.exe" "Mensagem de teste" "Espectador" "Portugues-BR"
 ```
 
 Configure a chave antes de habilitar o acionamento pelo chat. Execute o bot na mesma conta do Windows utilizada na configuração do TTS. O envio de mensagens ao aplicativo depende da integração do seu bot; este tutorial não pressupõe um plugin específico.
@@ -74,3 +92,24 @@ Configure a chave antes de habilitar o acionamento pelo chat. Execute o bot na m
 | Não abre | Extraia todas as DLLs junto do executável e instale o runtime .NET Framework 4.7.2 ou superior. |
 
 Documentação consultada em 6 de dezembro de 2026. Os nomes dos menus do Google podem variar conforme o idioma da conta.
+
+## Twitch: resgates com mensagem
+
+1. Configure uma voz em **Configurações → Voz e API**.
+2. Em **Twitch**, clique em **Conectar com Twitch** e autorize a conta do canal no navegador.
+3. Escolha uma recompensa que peça texto ao espectador. Se não existir, crie-a no painel da Twitch e atualize a lista.
+4. Escolha se deseja ler o nome e o limite de caracteres; clique em **Iniciar resgates**.
+5. Use a fila na tela principal para pausar ou limpar mensagens pendentes. Um erro de síntese pausa a fila.
+
+O aplicativo lê os eventos, mas não administra pontos. Resgates descartados, interrompidos ou que falharem devem ser revisados manualmente na Twitch. Não é necessário colar tokens no TTS.
+
+Em **Configurações → Aplicativo**, ative as opções de minimizar ou fechar para a bandeja. Dê dois cliques no ícone para restaurar. **Sair**, no menu do ícone, encerra o aplicativo e as conexões.
+
+## Histórico e espaço em disco
+
+- Abra **Histórico** para selecionar e ouvir áudios já gerados.
+- Use Ctrl/Shift, ou **Selecionar todos**, para escolher vários.
+- **Salvar selecionados** guarda os WAVs na subpasta Salvos, fora da limpeza automática.
+- **Excluir selecionados** remove definitivamente os selecionados após confirmação, inclusive os salvos.
+- Em **Configurações → Histórico**, ajuste os dias e MB dos recentes, depois clique em **Aplicar e limpar recentes**. Padrão: 7 dias e 250 MB.
+- Os salvos podem ocupar espaço além desse limite. A lista informa o consumo separado dos recentes e salvos.

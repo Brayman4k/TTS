@@ -1,180 +1,275 @@
 using System;
 using System.Drawing;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Google.Cloud.TextToSpeech.V1;
 using Grpc.Core;
 using Grpc.Auth;
+using Google.Api.Gax.Grpc;
 using TTS.Properties;
 
 namespace TTS
 {
     public partial class Form1 : Form
     {
-        private readonly System.Media.SoundPlayer falador = new System.Media.SoundPlayer();
-        private MemoryStream audio;
+        private readonly WavePlayer falador = new WavePlayer();
+        private byte[] lastAudio;
         private readonly Label credentialStatus = new Label();
-        private readonly Button configureButton = new Button();
-        private readonly Button removeButton = new Button();
-        private bool speaking;
+        private readonly Button configureButton = new StudioButton();
+        private readonly Button removeButton = new StudioButton();
+        private readonly Button refreshButton = new StudioButton();
+        private readonly ComboBox providerBox = new ComboBox();
+        private readonly ComboBox voiceBox = new ComboBox();
+        private readonly ComboBox modelBox = new ComboBox();
+        private readonly Label modelLabel = new Label();
+        private readonly SpeechOptions options = SpeechOptions.Load();
+        private CancellationTokenSource operation;
+        private bool busy;
+        private bool binding;
         private int playbackGeneration;
-
+        private string autoText, autoUser;
+        private bool IsEleven { get { return (string)providerBox.SelectedItem == "ElevenLabs"; } }
+        private bool HasCredential { get { return IsEleven ? ElevenCredentialStore.Exists : CredentialStore.Exists; } }
+        private string Language { get { return comboBox1.Text == "Espanhol" ? "es-ES" : comboBox1.Text == "Portugues-PT" ? "pt-PT" : comboBox1.Text == "Ingles" ? "en-US" : "pt-BR"; } }
+        private string VoiceKey { get { return IsEleven ? "ElevenLabs" : "Google Cloud/" + Language; } }
+        private static Google.Api.Gax.Grpc.CallSettings CallSettings(CancellationToken token)
+        {
+            return Google.Api.Gax.Grpc.CallSettings.FromCancellationToken(token).WithExpiration(
+                Google.Api.Gax.Expiration.FromTimeout(TimeSpan.FromSeconds(45)));
+        }
         public Form1()
         {
             InitializeComponent();
-            WindowState = FormWindowState.Normal;
-            slideVolume.Value = Math.Max(-20, Math.Min(0, Settings.Default.VolumeTTS));
-            comboBox1.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox1.SelectedItem = "Portugues-BR";
-            ClientSize = new Size(520, 380);
-            MinimumSize = new Size(536, 419);
-            configureButton.Text = "Configurar Google Cloud...";
-            configureButton.SetBounds(12, 308, 230, 30);
-            configureButton.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-            configureButton.UseVisualStyleBackColor = true;
+            BuildInterface();
+            providerBox.SelectedIndexChanged += async (sender, e) => { SaveOptions(false); await LoadVoicesAsync(); };
+            comboBox1.SelectedIndexChanged += async (sender, e) => { SaveOptions(false); if (!IsEleven) await LoadVoicesAsync(); };
+            voiceBox.SelectedIndexChanged += (sender, e) => { SaveOptions(); RefreshSummary(); };
+            modelBox.SelectedIndexChanged += (sender, e) => SaveOptions();
+            refreshButton.Click += async (sender, e) => await LoadVoicesAsync();
             configureButton.Click += ConfigureCredentials;
-            removeButton.Text = "Remover chave";
-            removeButton.SetBounds(252, 308, 150, 30);
-            removeButton.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-            removeButton.UseVisualStyleBackColor = true;
             removeButton.Click += RemoveCredentials;
-            credentialStatus.SetBounds(12, 345, 495, 28);
-            credentialStatus.Anchor = AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
-            credentialStatus.ForeColor = Color.White;
-            Controls.Add(configureButton);
-            Controls.Add(removeButton);
-            Controls.Add(credentialStatus);
-            richTextBox1.SetBounds(12, 12, 496, 180);
-            slideVolume.SetBounds(355, 198, 151, 45);
-            comboBox1.SetBounds(12, 252, 150, 24);
-            comboBox1.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
-            buttonFalar.SetBounds(352, 252, 75, 28);
-            buttonParar.SetBounds(433, 252, 75, 28);
-            RefreshCredentialStatus();
+            Shown += async (sender, e) => {
+                await LoadVoicesAsync();
+                if (autoText != null && !IsDisposed) await SpeakAsync(autoText, autoUser);
+            };
+            UpdateControls();
         }
-
         public Form1(string texto, string usuario, string lingua) : this()
         {
-            richTextBox1.Text = texto;
-            textBoxUsername.Text = usuario;
+            richTextBox1.Text = autoText = texto;
+            textBoxUsername.Text = autoUser = usuario;
+            // Constructor runs before Shown; suppress selection events while applying CLI language.
+            binding = true;
             if (comboBox1.Items.Contains(lingua)) comboBox1.SelectedItem = lingua;
-            Shown += async (sender, e) => await SpeakAsync(texto, usuario, lingua);
+            binding = false;
         }
-
-        private void RefreshCredentialStatus()
+        private void AddLabel(string text, int x, int y)
+        { var label = new Label { Text = text, ForeColor = Color.White }; label.SetBounds(x, y, 180, 20); Controls.Add(label); }
+        private void SaveOptions(bool selections = true)
         {
-            credentialStatus.Text = CredentialStore.Exists
-                ? "Chave salva neste usuário do Windows. Use Falar para testar."
-                : "Selecione sua chave JSON em Configurar Google Cloud.";
-            removeButton.Enabled = CredentialStore.Exists && !speaking;
+            if (binding || busy) return;
+            options.Provider = providerBox.Text;
+            options.Language = comboBox1.Text;
+            var voice = voiceBox.SelectedItem as SpeechChoice;
+            if (selections && voice != null) options.Voices[VoiceKey] = voice.Id;
+            var model = modelBox.SelectedItem as SpeechChoice;
+            if (selections && model != null) options.ElevenModel = model.Id;
+            try { options.Save(); }
+            catch (Exception) { credentialStatus.Text = "Não foi possível salvar sua seleção. Confira as permissões do perfil."; }
         }
-
-        private void ConfigureCredentials(object sender, EventArgs e)
+        private void UpdateControls()
         {
-            using (var dialog = new OpenFileDialog())
-            {
-                dialog.Title = "Selecione sua chave JSON de conta de serviço";
-                dialog.Filter = "Chave Google Cloud (*.json)|*.json";
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                try
-                {
-                    CredentialStore.Import(dialog.FileName);
-                    RefreshCredentialStatus();
-                    MessageBox.Show(this, "Chave salva com proteção do Windows. Digite um texto e clique em Falar para testar a conexão.", "Google Cloud");
-                }
-                catch (Exception)
-                {
-                    MessageBox.Show(this, "Não foi possível importar a chave. Selecione um JSON válido de conta de serviço do Google Cloud e verifique a permissão de acesso ao arquivo. A configuração anterior foi preservada.", "Chave não importada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            }
+            bool eleven = IsEleven;
+            providerBox.Enabled = configureButton.Enabled = !busy;
+            comboBox1.Enabled = !busy && !eleven;
+            comboBox1.Visible = !eleven;
+            if(googleLanguageLabel!=null)googleLanguageLabel.Visible=!eleven;
+            if(voiceSettingsGrid!=null){voiceSettingsGrid.RowStyles[2].Height=eleven?0:43;voiceSettingsGrid.RowStyles[4].Height=eleven?43:0;}
+            voiceBox.Enabled = modelBox.Enabled = !busy;
+            modelBox.Visible = modelLabel.Visible = eleven;
+            refreshButton.Enabled = !busy && HasCredential;
+            removeButton.Enabled = !busy && HasCredential;
+            buttonFalar.Enabled = !busy;
+            RefreshSummary();
+            RefreshPlayback();
+            configureButton.Text = eleven ? "Configurar ElevenLabs..." : "Configurar Google Cloud...";
         }
-
-        private void RemoveCredentials(object sender, EventArgs e)
+        private async Task LoadVoicesAsync()
         {
-            try { CredentialStore.Remove(); RefreshCredentialStatus(); }
-            catch (Exception) { MessageBox.Show(this, "Não foi possível remover a configuração local. Verifique as permissões do perfil do Windows.", "Google Cloud"); }
-        }
-
-        private async Task SpeakAsync(string texto, string usuario, string lingua)
-        {
-            if (speaking || String.IsNullOrWhiteSpace(texto)) return;
-            if (!CredentialStore.Exists)
-            {
-                MessageBox.Show(this, "Antes de gerar áudio, clique em Configurar Google Cloud e selecione sua chave JSON.", "Configure sua chave");
-                return;
-            }
-            speaking = true;
-            int generation = ++playbackGeneration;
-            buttonFalar.Enabled = configureButton.Enabled = removeButton.Enabled = false;
+            if (busy || binding || IsDisposed) return;
+            binding = true;
+            voiceBox.Items.Clear(); modelBox.Items.Clear();
+            binding = false;
+            UpdateControls();
+            if (!HasCredential) { credentialStatus.Text = "Configure a chave do provedor selecionado para carregar as vozes."; return; }
+            busy = true; UpdateControls();
+            operation = new CancellationTokenSource();
+            credentialStatus.Text = "Carregando vozes da API...";
             try
             {
-                var credential = CredentialStore.Load();
-                string language = lingua == "Espanhol" ? "es-ES" : lingua == "Portugues-PT" ? "pt-PT" : lingua == "Ingles" ? "en-US" : "pt-BR";
-                int volume = slideVolume.Value;
-                byte[] wav = await Task.Run(() =>
+                System.Collections.Generic.List<SpeechChoice> voices;
+                System.Collections.Generic.List<SpeechChoice> models = null;
+                if (IsEleven)
                 {
-                    var client = new TextToSpeechClientBuilder { ChannelCredentials = credential.ToChannelCredentials() }.Build();
-                    var response = client.SynthesizeSpeech(new SynthesisInput
-                    { Text = (String.IsNullOrEmpty(usuario) ? "" : usuario + " falou: ") + texto },
-                        new VoiceSelectionParams { LanguageCode = language, Name = language + "-Wavenet-C" },
-                        new AudioConfig { AudioEncoding = AudioEncoding.Linear16, VolumeGainDb = volume },
-                        Google.Api.Gax.Grpc.CallSettings.FromExpiration(Google.Api.Gax.Expiration.FromTimeout(TimeSpan.FromSeconds(30))));
-                    return response.AudioContent.ToByteArray();
-                });
-                if (IsDisposed || Disposing || generation != playbackGeneration) return;
-                falador.Stop();
-                if (audio != null) audio.Dispose();
-                audio = new MemoryStream(wav);
-                falador.Stream = audio;
-                falador.Play();
-                credentialStatus.Text = "Conexão confirmada. Áudio gerado com sua conta Google Cloud.";
-            }
-            catch (RpcException ex)
-            {
-                if (IsDisposed || Disposing) return;
-                string message;
-                switch (ex.StatusCode)
-                {
-                    case StatusCode.Unauthenticated: message = "Chave recusada. Importe uma chave válida e verifique data e hora do Windows."; break;
-                    case StatusCode.PermissionDenied: message = "Acesso negado. Confira a API Text-to-Speech, o faturamento e as permissões no projeto da sua chave."; break;
-                    case StatusCode.ResourceExhausted: message = "Cota esgotada. Confira os limites e o faturamento do seu projeto Google Cloud."; break;
-                    case StatusCode.InvalidArgument: message = "Texto ou voz não aceitos. Tente um texto menor ou outro idioma."; break;
-                    default: message = "Não foi possível acessar o Google Cloud. Confira a internet e tente novamente."; break;
+                    using (var client = new ElevenLabsClient())
+                    {
+                        string key = ElevenCredentialStore.Load();
+                        voices = await client.VoicesAsync(key, operation.Token);
+                        models = await client.ModelsAsync(key, operation.Token);
+                    }
                 }
-                MessageBox.Show(this, message, "Não foi possível gerar áudio", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            catch (Exception)
-            {
-                if (!IsDisposed && !Disposing)
-                    MessageBox.Show(this, "Não foi possível gerar ou reproduzir o áudio. Importe novamente sua chave e confira a conexão e o dispositivo de som.", "TTS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            finally
-            {
-                speaking = false;
-                if (!IsDisposed && !Disposing)
+                else
                 {
-                    buttonFalar.Enabled = configureButton.Enabled = true;
-                    removeButton.Enabled = CredentialStore.Exists;
+                    string language = Language;
+                    var credential = CredentialStore.Load();
+                    var token = operation.Token;
+                    voices = await Task.Run(() => {
+                        var client = new TextToSpeechClientBuilder { ChannelCredentials = credential.ToChannelCredentials() }.Build();
+                        return client.ListVoices(new ListVoicesRequest { LanguageCode = language }, CallSettings(token)).Voices
+                            .Select(v => new SpeechChoice { Id = v.Name, Name = v.Name + " · " + v.SsmlGender }).ToList();
+                    });
                 }
+                if (IsDisposed || Disposing || operation.IsCancellationRequested) return;
+                binding = true;
+                voiceBox.Items.AddRange(voices.OrderBy(v => v.Name).Cast<object>().ToArray());
+                string saved; options.Voices.TryGetValue(VoiceKey, out saved);
+                voiceBox.SelectedItem = voices.FirstOrDefault(v => v.Id == saved);
+                if (models != null) {
+                    modelBox.Items.AddRange(models.Cast<object>().ToArray());
+                    modelBox.SelectedItem = models.FirstOrDefault(m => m.Id == options.ElevenModel);
+                }
+                credentialStatus.Text = voices.Count == 0 ? "A API não retornou vozes para esta conta/idioma."
+                    : "Vozes carregadas. Selecione a voz" + (IsEleven ? " e o modelo" : "") + " e clique em Falar. O uso pode consumir créditos.";
+            }
+            catch (Exception ex) { ShowError(ex); }
+            finally {
+                binding = false; busy = false;
+                operation.Dispose(); operation = null;
+                if (!IsDisposed && !Disposing) UpdateControls();
             }
         }
-
-        private async void buttonFalar_Click(object sender, EventArgs e)
-        { await SpeakAsync(richTextBox1.Text, textBoxUsername.Text, Convert.ToString(comboBox1.SelectedItem)); }
-        private void buttonParar_Click(object sender, EventArgs e) { ++playbackGeneration; falador.Stop(); }
-        private void Form1_FormClosed(object sender, FormClosedEventArgs e)
+        private async void ConfigureCredentials(object sender, EventArgs e)
         {
-            ++playbackGeneration;
-            falador.Stop(); falador.Dispose();
-            if (audio != null) audio.Dispose();
-            Settings.Default.VolumeTTS = slideVolume.Value;
-            try { Settings.Default.Save(); } catch (Exception) { }
+            try {
+                if (IsEleven)
+                {
+                    using (var dialog = new Form { Text = "Chave ElevenLabs", BackColor = StudioTheme.Background, ForeColor = StudioTheme.Text, Font = new Font("Segoe UI", 10), ClientSize = new Size(480, 160), FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+                    using (var input = new TextBox { UseSystemPasswordChar = true, BackColor = StudioTheme.Surface, ForeColor = StudioTheme.Text, BorderStyle = BorderStyle.FixedSingle })
+                    {
+                        var label = new Label { Text = "Cole sua API key. Ela será salva com proteção do Windows.", AutoSize = true, Location = new Point(12, 15) };
+                        input.SetBounds(12, 45, 456, 25);
+                        var save = new StudioButton { Text = "Salvar", DialogResult = DialogResult.OK }; save.SetBounds(300, 100, 78, 30);
+                        var cancel = new StudioButton { Text = "Cancelar", DialogResult = DialogResult.Cancel }; cancel.SetBounds(388, 100, 80, 30);
+                        StudioTheme.Button(save, "Salvar", true); StudioTheme.Button(cancel, "Cancelar");
+                        dialog.Controls.AddRange(new Control[] { label, input, save, cancel });
+                        dialog.AcceptButton = save; dialog.CancelButton = cancel;
+                        if (dialog.ShowDialog(settingsForm.Visible ? settingsForm : this) != DialogResult.OK) return;
+                        ElevenCredentialStore.Save(input.Text);
+                        input.Clear();
+                    }
+                }
+                else using (var dialog = new OpenFileDialog { Title = "Chave JSON de conta de serviço Google Cloud", Filter = "Chave Google Cloud (*.json)|*.json" })
+                {
+                    if (dialog.ShowDialog(settingsForm.Visible ? settingsForm : this) != DialogResult.OK) return;
+                    CredentialStore.Import(dialog.FileName);
+                }
+                await LoadVoicesAsync();
+            } catch (Exception) { MessageBox.Show(this, "Não foi possível salvar a chave. Confira o formato e as permissões do perfil. A configuração anterior foi preservada.", "Configuração", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }
+        private void RemoveCredentials(object sender, EventArgs e)
+        {
+            try {
+                if (IsEleven) ElevenCredentialStore.Remove(); else CredentialStore.Remove();
+                binding = true; voiceBox.Items.Clear(); modelBox.Items.Clear(); binding = false;
+                UpdateControls(); credentialStatus.Text = "Chave local removida. Para revogá-la, use o painel do provedor.";
+            } catch (Exception) { MessageBox.Show(this, "Não foi possível remover a chave local. Confira as permissões do perfil.", "TTS 4K"); }
+        }
+        private async Task SpeakAsync(string texto, string usuario)
+        {
+            if (busy || String.IsNullOrWhiteSpace(texto)) return;
+            var voice = voiceBox.SelectedItem as SpeechChoice;
+            var model = modelBox.SelectedItem as SpeechChoice;
+            if (!HasCredential || voice == null || (IsEleven && model == null)) {
+                MessageBox.Show(this, "Configure o provedor, atualize as vozes e selecione uma voz" + (IsEleven ? " e um modelo." : "."), "Configuração necessária"); return;
+            }
+            falador.Stop();
+            SaveOptions(); busy = true; UpdateControls();
+            int generation = ++playbackGeneration;
+            operation = new CancellationTokenSource();
+            credentialStatus.Text = "Gerando áudio...";
+            try {
+                string text = (String.IsNullOrEmpty(usuario) ? "" : usuario + " falou: ") + texto;
+                byte[] wav;
+                if (IsEleven) {
+                    using (var client = new ElevenLabsClient())
+                        wav = await client.SpeakAsync(ElevenCredentialStore.Load(), voice.Id, model.Id, text, 0, operation.Token);
+                } else {
+                    string language = Language; int volume = 0;
+                    var credential = CredentialStore.Load(); var token = operation.Token;
+                    wav = await Task.Run(() => {
+                        var client = new TextToSpeechClientBuilder { ChannelCredentials = credential.ToChannelCredentials() }.Build();
+                        return client.SynthesizeSpeech(new SynthesisInput { Text = text },
+                            new VoiceSelectionParams { LanguageCode = language, Name = voice.Id },
+                            new AudioConfig { AudioEncoding = AudioEncoding.Linear16, VolumeGainDb = volume }, CallSettings(token)).AudioContent.ToByteArray();
+                    });
+                }
+                if (IsDisposed || Disposing || generation != playbackGeneration) return;
+                lastAudio = wav;
+                string historyNotice = RememberAudio(wav, text, providerBox.Text, voice.Name);
+                falador.Play(wav, options.Muted ? 0 : options.VolumePercent);
+                RefreshPlayback();
+                credentialStatus.Text = "Áudio gerado com " + providerBox.Text + "." + historyNotice;
+            } catch (Exception ex) { ShowError(ex); }
+            finally {
+                busy = false; operation.Dispose(); operation = null;
+                if (!IsDisposed && !Disposing) UpdateControls();
+            }
+        }
+        private void ShowError(Exception ex)
+        {
+            if (IsDisposed || Disposing) return;
+            if(processingRedemption){queuePaused=true;RefreshQueue();}
+            string message;
+            var rpc = ex as RpcException;
+            if (ex is OperationCanceledException || (rpc != null && rpc.StatusCode == StatusCode.Cancelled))
+                message = "Operação cancelada ou tempo limite atingido. Uma geração já aceita pode consumir créditos.";
+            else if (ex is SpeechApiException) message = ex.Message;
+            else if (rpc != null) {
+                switch (rpc.StatusCode) {
+                    case StatusCode.Unauthenticated: message = "Google Cloud: chave recusada. Confira a chave e o relógio do Windows."; break;
+                    case StatusCode.PermissionDenied: message = "Google Cloud: confira a API, o faturamento e as permissões."; break;
+                    case StatusCode.ResourceExhausted: message = "Google Cloud: cota esgotada. Confira os limites da conta."; break;
+                    case StatusCode.InvalidArgument: message = "Google Cloud: voz, idioma ou texto não aceito. Atualize as vozes ou tente outra voz."; break;
+                    default: message = "Não foi possível acessar o Google Cloud. Confira a conexão e tente novamente."; break;
+                }
+            } else message = "Não foi possível concluir a operação. Confira a chave, a conexão e o dispositivo de áudio.";
+            credentialStatus.Text = message;
+            if (ex is SpeechApiException && !processingRedemption && settingsForm != null && settingsForm.Visible)
+                MessageBox.Show(settingsForm, message + "\n\nUse Ctrl+C nesta janela para copiar o erro.", "ElevenLabs · detalhes do erro", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        private async void buttonFalar_Click(object sender, EventArgs e) { await SpeakAsync(richTextBox1.Text, textBoxUsername.Text); }
+        private void buttonParar_Click(object sender, EventArgs e) {
+            queuePaused=true;RefreshQueue();
+            ++playbackGeneration; if (operation != null) operation.Cancel(); falador.Stop();
+            RefreshPlayback();
+            credentialStatus.Text = "Reprodução interrompida. Uma geração já aceita pode consumir créditos.";
+        }
+        private void Form1_FormClosed(object sender, FormClosedEventArgs e) {
+            ++playbackGeneration; if (operation != null) operation.Cancel();
+            if(twitchOperation!=null)twitchOperation.Cancel();
+            if(twitch!=null)twitch.Dispose();
+            falador.Dispose();
+            playbackTimer.Stop(); playbackTimer.Dispose();
+            trayIcon.Visible = false; trayIcon.Dispose();
+            settingsForm.Dispose();
+            if(historyForm!=null)historyForm.Dispose();
+            SavePreferences();
         }
         private void slideVolume_ValueChanged(object sender, EventArgs e) { }
-        private async void slideVolume_MouseUp(object sender, MouseEventArgs e)
-        { await SpeakAsync(richTextBox1.Text, textBoxUsername.Text, Convert.ToString(comboBox1.SelectedItem)); }
+        // Moving the slider must never trigger a paid API request.
+        private void slideVolume_MouseUp(object sender, MouseEventArgs e) { }
     }
 }
-
-

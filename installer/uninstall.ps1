@@ -10,16 +10,16 @@ $targets = foreach ($relative in $files) {
     if (!$target.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Caminho inválido no manifesto.' }
     $target
 }
-if (Get-Process -Name TTS -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $root 'TTS.exe') }) {
-    if (!$Silent) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('Feche o TTS antes de desinstalar.','TTS do Braya') | Out-Null }
+if (Get-Process -Name 'TTS 4K' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Join-Path $root 'TTS 4K.exe') }) {
+    if (!$Silent) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('Feche o TTS antes de desinstalar.','TTS 4K') | Out-Null }
     exit 1
 }
 foreach ($target in $targets) { if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-Item -LiteralPath $target -Force } }
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'TTS do Braya.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'TTS 4K.lnk'
 if (Test-Path -LiteralPath $shortcut) {
     $shell = New-Object -ComObject WScript.Shell
-    if ($shell.CreateShortcut($shortcut).TargetPath -eq (Join-Path $root 'TTS.exe')) { Remove-Item -LiteralPath $shortcut }
+    if ($shell.CreateShortcut($shortcut).TargetPath -eq (Join-Path $root 'TTS 4K.exe')) { Remove-Item -LiteralPath $shortcut }
 }
-$reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BrayaTTS'
+$reg = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TTS4K'
 if ((Get-ItemProperty -Path $reg -ErrorAction SilentlyContinue).InstallLocation -eq $root) { Remove-Item -LiteralPath $reg }
-if (!$Silent) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('Aplicativo removido. A credencial protegida foi preservada em %LOCALAPPDATA%\BrayaTTS. Use Remover chave no aplicativo antes de desinstalar se desejar apagá-la.','TTS do Braya') | Out-Null }
+if (!$Silent) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('Aplicativo removido. As credenciais e preferências foram preservadas em %LOCALAPPDATA%\TTS4K. Use Remover chave no aplicativo antes de desinstalar se desejar apagá-la.','TTS 4K') | Out-Null }

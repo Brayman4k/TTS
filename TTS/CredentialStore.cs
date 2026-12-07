@@ -11,7 +11,7 @@ namespace TTS
     internal static class CredentialStore
     {
         internal static readonly string DirectoryPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrayaTTS");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TTS4K");
         internal static readonly string FilePath = Path.Combine(DirectoryPath, "google-credential.dat");
         internal static bool Exists { get { return File.Exists(FilePath); } }
 

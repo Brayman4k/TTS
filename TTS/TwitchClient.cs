@@ -16,6 +16,8 @@ using Newtonsoft.Json.Linq;
 
 namespace TTS
 {
+    internal sealed class TwitchAuthException : InvalidOperationException { internal TwitchAuthException(string message) : base(message) { } }
+
     internal sealed class TwitchSession
     {
         public string ClientId, AccessToken, RefreshToken;
@@ -94,7 +96,7 @@ namespace TTS
         private void AssignTokens(JObject j){string access=(string)j["access_token"];if(string.IsNullOrEmpty(access))throw new InvalidOperationException("A Twitch não retornou uma sessão válida.");Session.AccessToken=access;Session.RefreshToken=(string)j["refresh_token"]??Session.RefreshToken;}
         private async Task<JObject> TokenAsync(Dictionary<string,string> fields,CancellationToken token)
         {
-            using(var request=new HttpRequestMessage(HttpMethod.Post,"https://id.twitch.tv/oauth2/token")){request.Content=new FormUrlEncodedContent(fields);using(var response=await http.SendAsync(request,token)){if(!response.IsSuccessStatusCode)throw new InvalidOperationException("Não foi possível autorizar a Twitch. Confira o aplicativo público e conecte novamente.");return JObject.Parse(await response.Content.ReadAsStringAsync());}}
+            using(var request=new HttpRequestMessage(HttpMethod.Post,"https://id.twitch.tv/oauth2/token")){request.Content=new FormUrlEncodedContent(fields);using(var response=await http.SendAsync(request,token)){if(response.StatusCode==HttpStatusCode.BadRequest || response.StatusCode==HttpStatusCode.Unauthorized)throw new TwitchAuthException("A autorização Twitch expirou ou foi revogada. Conecte novamente.");if(!response.IsSuccessStatusCode)throw new InvalidOperationException("Não foi possível autorizar a Twitch. Tente novamente mais tarde.");return JObject.Parse(await response.Content.ReadAsStringAsync());}}
         }
         internal async Task ValidateAsync(CancellationToken token)
         {
@@ -105,9 +107,10 @@ namespace TTS
                         if(response.StatusCode==HttpStatusCode.Unauthorized && attempt==0 && !string.IsNullOrEmpty(Session.RefreshToken)){
                             AssignTokens(await TokenAsync(new Dictionary<string,string>{{"client_id",Session.ClientId},{"grant_type","refresh_token"},{"refresh_token",Session.RefreshToken}},token));Session.Save();continue;
                         }
-                        if(!response.IsSuccessStatusCode)throw new InvalidOperationException("Sessão Twitch expirada. Conecte novamente.");
+                        if(response.StatusCode==HttpStatusCode.Unauthorized)throw new TwitchAuthException("Sessão Twitch expirada. Conecte novamente.");
+                        if(!response.IsSuccessStatusCode)throw new InvalidOperationException("Não foi possível verificar a sessão Twitch. Tente novamente mais tarde.");
                         var j=JObject.Parse(await response.Content.ReadAsStringAsync());
-                        if((string)j["client_id"]!=Session.ClientId || !(j["scopes"] as JArray ?? new JArray()).Values<string>().Contains("channel:read:redemptions"))throw new InvalidOperationException("Autorize a leitura de resgates na Twitch.");
+                        if((string)j["client_id"]!=Session.ClientId || !(j["scopes"] as JArray ?? new JArray()).Values<string>().Contains("channel:read:redemptions"))throw new TwitchAuthException("Autorize a leitura de resgates na Twitch.");
                         UserId=(string)j["user_id"];Login=(string)j["login"];if(string.IsNullOrEmpty(UserId))throw new InvalidOperationException("Conecte a conta do canal.");return;
                     }
                 }

@@ -14,6 +14,11 @@ if (Get-Process -Name 'TTS 4K' -ErrorAction SilentlyContinue | Where-Object { $_
     if (!$Silent) { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.MessageBox]::Show('Feche o TTS antes de desinstalar.','TTS 4K') | Out-Null }
     exit 1
 }
+$startupKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$startupCommand = '"' + (Join-Path $root 'TTS 4K.exe') + '"'
+if ((Get-ItemProperty -LiteralPath $startupKey -Name TTS4K -ErrorAction SilentlyContinue).TTS4K -eq $startupCommand) {
+    Remove-ItemProperty -LiteralPath $startupKey -Name TTS4K
+}
 foreach ($target in $targets) { if (Test-Path -LiteralPath $target -PathType Leaf) { Remove-Item -LiteralPath $target -Force } }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'TTS 4K.lnk'
 if (Test-Path -LiteralPath $shortcut) {

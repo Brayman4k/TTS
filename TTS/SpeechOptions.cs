@@ -24,7 +24,9 @@ namespace TTS
         public int TwitchMaxLength { get; set; } = 300;
         public bool MinimizeToTray { get; set; }
         public bool CloseToTray { get; set; }
+        public bool LightTheme { get; set; }
         public bool AlwaysOnTop { get; set; }
+        public bool CheckUpdatesOnStartup { get; set; }
         public int VolumePercent { get; set; } = 85;
         public bool Muted { get; set; }
         public bool HistoryEnabled { get; set; } = true;

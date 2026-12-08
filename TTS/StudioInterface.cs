@@ -8,13 +8,13 @@ namespace TTS
 {
     internal static class StudioTheme
     {
-        internal static readonly Color Background = Color.FromArgb(16, 16, 16), Surface = Color.FromArgb(32, 32, 32), Border = Color.FromArgb(72, 72, 72), Text = Color.FromArgb(245, 245, 245), Muted = Color.FromArgb(185, 185, 185), Accent = Color.FromArgb(200, 45, 45), AccentText = Color.FromArgb(255, 115, 115);
+        internal static Color Background = Color.FromArgb(16, 16, 16), Surface = Color.FromArgb(32, 32, 32), Border = Color.FromArgb(72, 72, 72), Text = Color.FromArgb(245, 245, 245), Muted = Color.FromArgb(185, 185, 185), Accent = Color.FromArgb(200, 45, 45), AccentText = Color.FromArgb(255, 115, 115);
         internal static Label Label(string text, float size = 10, bool bold = false)
         { return new Label { Text = text, ForeColor = Text, Font = new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular), AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }; }
         internal static void Button(Button b, string text, bool primary = false)
         {
             b.Text = text; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = Border; b.FlatAppearance.BorderSize = primary ? 0 : 1;
-            b.BackColor = primary ? Accent : Surface; b.ForeColor = Text; b.Font = new Font("Segoe UI", 10, FontStyle.Bold); b.Cursor = Cursors.Hand; b.Height = 40; b.AutoSize = false; b.UseVisualStyleBackColor = false;
+            b.BackColor = primary ? Accent : Surface; b.ForeColor = primary ? Color.White : Text; b.Font = new Font("Segoe UI", 10, FontStyle.Bold); b.Cursor = Cursors.Hand; b.Height = 40; b.AutoSize = false; b.UseVisualStyleBackColor = false;
         }
         internal static void Combo(ComboBox c)
         {
@@ -27,21 +27,65 @@ namespace TTS
                 using (var brush = new SolidBrush(background)) e.Graphics.FillRectangle(brush, e.Bounds);
                 string label = e.Index >= 0 && e.Index < c.Items.Count ? c.GetItemText(c.Items[e.Index]) : c.Text;
                 var bounds = new Rectangle(e.Bounds.X + 6, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 12), e.Bounds.Height);
-                TextRenderer.DrawText(e.Graphics, label, c.Font, bounds, c.Enabled ? Text : Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, label, c.Font, bounds, c.Enabled ? (selected ? Color.White : Text) : Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 if ((e.State & DrawItemState.Focus) != 0) e.DrawFocusRectangle();
             };
         }
-        internal static void Tabs(TabControl tabs)
+        internal static void SetLight(bool light)
         {
-            tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
-            tabs.DrawItem += (sender, e) => {
-                bool selected = e.Index == tabs.SelectedIndex;
-                using (var brush = new SolidBrush(selected ? Surface : Background)) e.Graphics.FillRectangle(brush, e.Bounds);
-                TextRenderer.DrawText(e.Graphics, tabs.TabPages[e.Index].Text, tabs.Font, e.Bounds, Text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                if (selected) using (var pen = new Pen(Accent, 3)) e.Graphics.DrawLine(pen, e.Bounds.Left + 5, e.Bounds.Bottom - 2, e.Bounds.Right - 5, e.Bounds.Bottom - 2);
-            };
+            Background = light ? Color.FromArgb(242, 243, 245) : Color.FromArgb(16, 16, 16);
+            Surface = light ? Color.White : Color.FromArgb(32, 32, 32);
+            Border = light ? Color.FromArgb(205, 208, 214) : Color.FromArgb(72, 72, 72);
+            Text = light ? Color.FromArgb(28, 30, 34) : Color.FromArgb(245, 245, 245);
+            Muted = light ? Color.FromArgb(94, 99, 108) : Color.FromArgb(185, 185, 185);
+            AccentText = light ? Color.FromArgb(173, 30, 38) : Color.FromArgb(255, 115, 115);
+        }
+        internal static void ChangeTheme(bool light, params Control[] roots)
+        {
+            Color[] previous = { Background, Surface, Border, Text, Muted, AccentText };
+            SetLight(light);
+            Color[] current = { Background, Surface, Border, Text, Muted, AccentText };
+            foreach (var root in roots) if (root != null && !root.IsDisposed) Recolor(root, previous, current);
+        }
+        private static Color Translate(Color value, Color[] previous, Color[] current)
+        {
+            for (int i = 0; i < previous.Length; i++) if (value.ToArgb() == previous[i].ToArgb()) return current[i];
+            return value;
+        }
+        private static void Recolor(Control control, Color[] previous, Color[] current)
+        {
+            control.BackColor = Translate(control.BackColor, previous, current);
+            control.ForeColor = control is Button && control.BackColor == Accent ? Color.White : Translate(control.ForeColor, previous, current);
+            var button = control as Button;
+            if (button != null) button.FlatAppearance.BorderColor = Border;
+            var link = control as LinkLabel;
+            if (link != null) { link.LinkColor = AccentText; link.ActiveLinkColor = Text; }
+            foreach (Control child in control.Controls) Recolor(child, previous, current);
+            var tabs = control as StudioTabs;
+            if (tabs != null) tabs.RefreshTheme();
+            control.Invalidate(true);
         }
         internal static void Number(NumericUpDown number) { number.BackColor = Background; number.ForeColor = Text; number.BorderStyle = BorderStyle.FixedSingle; }
+        internal static void Menu(ContextMenuStrip menu)
+        {
+            menu.Renderer = new ToolStripProfessionalRenderer(new MenuColors());
+            menu.Opening += (sender, e) => {
+                menu.BackColor = Background; menu.ForeColor = Text;
+                foreach (ToolStripItem item in menu.Items) item.ForeColor = Text;
+            };
+        }
+        private sealed class MenuColors : ProfessionalColorTable
+        {
+            public override Color ToolStripDropDownBackground { get { return Background; } }
+            public override Color ImageMarginGradientBegin { get { return Background; } }
+            public override Color ImageMarginGradientMiddle { get { return Background; } }
+            public override Color ImageMarginGradientEnd { get { return Background; } }
+            public override Color MenuBorder { get { return Border; } }
+            public override Color MenuItemBorder { get { return Border; } }
+            public override Color MenuItemSelected { get { return Surface; } }
+            public override Color SeparatorDark { get { return Border; } }
+            public override Color SeparatorLight { get { return Border; } }
+        }
         internal static void HistoryList(ListView list)
         {
             list.OwnerDraw = true;
@@ -52,7 +96,7 @@ namespace TTS
             list.DrawItem += (sender, e) => { if (list.View != View.Details) e.DrawDefault = true; };
             list.DrawSubItem += (sender, e) => {
                 using (var brush = new SolidBrush(e.Item.Selected ? Accent : Surface)) e.Graphics.FillRectangle(brush, e.Bounds);
-                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, Rectangle.Inflate(e.Bounds, -5, 0), Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, e.SubItem.Text, list.Font, Rectangle.Inflate(e.Bounds, -5, 0), e.Item.Selected ? Color.White : Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 if (e.Item.Focused && list.Focused && e.ColumnIndex == 0) ControlPaint.DrawFocusRectangle(e.Graphics, e.Bounds, Text, e.Item.Selected ? Accent : Surface);
             };
         }
@@ -61,6 +105,7 @@ namespace TTS
     internal sealed class StudioButton : Button
     {
         private bool hovered, pressed;
+        internal bool SingleLineText { get; set; }
         internal StudioButton() { SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true); }
         protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); hovered = true; Invalidate(); }
         protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); hovered = false; pressed = false; Invalidate(); }
@@ -72,7 +117,7 @@ namespace TTS
             if (Enabled && hovered) background = pressed ? ControlPaint.Dark(background, .1f) : ControlPaint.Light(background, .1f);
             e.Graphics.Clear(background);
             using(var pen=new Pen(Focused ? StudioTheme.AccentText : StudioTheme.Border)) e.Graphics.DrawRectangle(pen,0,0,Width-1,Height-1);
-            TextRenderer.DrawText(e.Graphics,Text,Font,Rectangle.Inflate(ClientRectangle,-6,-2),Enabled ? ForeColor : StudioTheme.Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+            StudioIcons.DrawContent(e.Graphics, Text, Font, Rectangle.Inflate(ClientRectangle, -7, -3), Enabled ? ForeColor : StudioTheme.Muted, StudioIcons.ForAction(Text), SingleLineText);
             if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -4, -4), StudioTheme.Text, background);
         }
     }
@@ -109,7 +154,7 @@ namespace TTS
         private readonly Button pauseButton = new StudioButton(), replayButton = new StudioButton(), exportButton = new StudioButton(), muteButton = new StudioButton();
         private Label voiceSummary, providerSummary, volumeLabel, countLabel;
         private bool exitRequested;
-        private TabControl settingsTabs;
+        private StudioTabs settingsTabs;
         private Label googleLanguageLabel;
         private TableLayoutPanel voiceSettingsGrid;
         private void BuildInterface()
@@ -122,7 +167,7 @@ namespace TTS
             header.RowStyles.Add(new RowStyle(SizeType.Absolute, 56)); header.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 144)); header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
             header.Controls.Add(StudioTheme.Label("TTS 4K", 27, true), 0, 0);
-            var subtitle = StudioTheme.Label("Sua voz. Seu canal. Do seu jeito.", 10); subtitle.ForeColor = StudioTheme.Muted; header.Controls.Add(subtitle, 0, 1);
+            updateNotice = new LinkLabel { Text = "Sua voz. Seu canal. Do seu jeito.", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = StudioTheme.Muted, LinkColor = StudioTheme.AccentText, ActiveLinkColor = StudioTheme.Text, LinkArea = new LinkArea(0, 0) }; updateNotice.LinkClicked += (s,e) => ShowUpdatePrompt(); header.Controls.Add(updateNotice, 0, 1);
             var settings = new StudioButton { Dock = DockStyle.Fill, Margin = new Padding(4, 8, 0, 8) }; StudioTheme.Button(settings, "Configurações"); settings.Click += (s,e) => OpenSettings(); header.Controls.Add(settings, 2, 0); header.SetRowSpan(settings, 2); layout.Controls.Add(header, 0, 0);
             var historyButton=new StudioButton{Dock=DockStyle.Fill,Margin=new Padding(4,8,4,8)};StudioTheme.Button(historyButton,"Histórico");historyButton.Click+=(s,e)=>OpenHistory();header.Controls.Add(historyButton,1,0);header.SetRowSpan(historyButton,2);
             var workspace = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 10, 0, 8) };
@@ -146,7 +191,7 @@ namespace TTS
             StudioTheme.Button(exportButton,"Salvar WAV"); exportButton.Dock=DockStyle.Fill; exportButton.Click+=(s,e)=>ExportAudio(); side.Controls.Add(exportButton,0,5);
             var note=StudioTheme.Label("Repetir e salvar usam o áudio já gerado, sem consumir novos créditos.",9); note.ForeColor=StudioTheme.Muted; note.TextAlign=ContentAlignment.TopLeft; note.Padding=new Padding(0,12,0,0);side.Controls.Add(BuildQueuePanel(),0,6);workspace.Controls.Add(side,1,0);
             var playback = new TableLayoutPanel { Dock=DockStyle.Fill, ColumnCount=5, RowCount=1, Margin=new Padding(0,12,0,8), Padding=new Padding(12,6,12,6), BackColor=StudioTheme.Surface };
-            playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,112)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,76)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,60)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,100));
+            playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,132)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,76)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,60)); playback.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,132));
             StudioTheme.Button(pauseButton,"Pausar"); pauseButton.Dock=DockStyle.Fill; pauseButton.Click+=(s,e)=>{ try { falador.TogglePause(); RefreshPlayback(); } catch(Exception ex) { ShowError(ex); } }; playback.Controls.Add(pauseButton,0,0);
             playback.Controls.Add(StudioTheme.Label("Volume",10),1,0);volumeSlider.Dock=DockStyle.Fill;volumeSlider.Value=options.VolumePercent;volumeSlider.ValueChanged+=(s,e)=>{options.VolumePercent=volumeSlider.Value;ApplyVolume();};playback.Controls.Add(volumeSlider,2,0);
             volumeLabel=StudioTheme.Label("",11,true);playback.Controls.Add(volumeLabel,3,0);StudioTheme.Button(muteButton,"Mudo");muteButton.Dock=DockStyle.Fill;muteButton.Click+=(s,e)=>{options.Muted=!options.Muted;ApplyVolume();};playback.Controls.Add(muteButton,4,0);layout.Controls.Add(playback,0,2);
@@ -160,8 +205,8 @@ namespace TTS
             settingsForm=new Form {Text="Configurações · TTS 4K",BackColor=StudioTheme.Background,ForeColor=StudioTheme.Text,Font=new Font("Segoe UI",10),ClientSize=new Size(720,680),MinimumSize=new Size(700,710),StartPosition=FormStartPosition.CenterParent,ShowInTaskbar=false,MinimizeBox=false,Icon=Icon,Padding=new Padding(20)};
             settingsForm.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing && !exitRequested){e.Cancel=true;settingsForm.Hide();SavePreferences();}};
             var root=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=3};root.RowStyles.Add(new RowStyle(SizeType.Absolute,52));root.RowStyles.Add(new RowStyle(SizeType.Percent,100));root.RowStyles.Add(new RowStyle(SizeType.Absolute,64));settingsForm.Controls.Add(root);
-            root.Controls.Add(StudioTheme.Label("Configurações",21,true),0,0);settingsTabs=new TabControl {Dock=DockStyle.Fill,Padding=new Point(20,8)};StudioTheme.Tabs(settingsTabs);root.Controls.Add(settingsTabs,0,1);
-            var voicePage=new TabPage("Voz e API") {BackColor=StudioTheme.Surface,Padding=new Padding(20)};settingsTabs.TabPages.Add(voicePage);
+            root.Controls.Add(StudioTheme.Label("Configurações",21,true),0,0);settingsTabs=new StudioTabs {Dock=DockStyle.Fill};root.Controls.Add(settingsTabs,0,1);
+            var voicePage=new Panel {Text="Voz e API",BackColor=StudioTheme.Surface,Padding=new Padding(20)};settingsTabs.TabPages.Add(voicePage);
             var grid=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=2,RowCount=9};grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,156));grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));voicePage.Controls.Add(grid);voiceSettingsGrid=grid;
             for(int i=0;i<8;i++)grid.RowStyles.Add(new RowStyle(SizeType.Absolute,43));grid.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             providerBox.Items.AddRange(new object[]{"Google Cloud","ElevenLabs"});providerBox.SelectedItem=options.Provider;comboBox1.SelectedItem=comboBox1.Items.Contains(options.Language)?options.Language:"Portugues-BR";
@@ -172,19 +217,30 @@ namespace TTS
             StudioTheme.Button(removeButton,"Remover chave local");removeButton.Dock=DockStyle.Fill;grid.Controls.Add(removeButton,1,6);
             grid.Controls.Add(StudioTheme.Label("Nome antes da mensagem (opcional)"),0,7);textBoxUsername.Dock=DockStyle.Fill;textBoxUsername.BackColor=StudioTheme.Background;textBoxUsername.ForeColor=StudioTheme.Text;textBoxUsername.BorderStyle=BorderStyle.FixedSingle;grid.Controls.Add(textBoxUsername,1,7);
             var hint=StudioTheme.Label("O nome opcional é lido como “Nome falou: mensagem”. Na Twitch, o nome vem do resgate. Vozes e modelos vêm da API.",9);hint.ForeColor=StudioTheme.Muted;grid.Controls.Add(hint,0,8);grid.SetColumnSpan(hint,2);
-            var behavior=new TabPage("Aplicativo") {BackColor=StudioTheme.Surface,Padding=new Padding(22)};settingsTabs.TabPages.Add(behavior);
-            var flow=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false};behavior.Controls.Add(flow);
+            var behavior=new Panel {Text="Aplicativo",BackColor=StudioTheme.Surface,Padding=new Padding(22)};settingsTabs.TabPages.Add(behavior);
+            var flow=new FlowLayoutPanel {Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true};behavior.Controls.Add(flow);
+            var themeRow = new FlowLayoutPanel { Width = 580, Height = 50, WrapContents = false };
+            var themeLabel = StudioTheme.Label("Tema", 10, true); themeLabel.Dock = DockStyle.None; themeLabel.Size = new Size(100, 38);
+            var themeChoice = new ComboBox { Width = 220 }; StudioTheme.Combo(themeChoice); themeChoice.Dock = DockStyle.None;
+            themeChoice.Items.AddRange(new object[] { "Escuro", "Claro" }); themeChoice.SelectedIndex = options.LightTheme ? 1 : 0;
+            themeChoice.SelectedIndexChanged += (sender, e) => {
+                options.LightTheme = themeChoice.SelectedIndex == 1;
+                StudioTheme.ChangeTheme(options.LightTheme, this, settingsForm, historyForm);
+                SavePreferences();
+            };
+            themeRow.Controls.Add(themeLabel); themeRow.Controls.Add(themeChoice); flow.Controls.Add(themeRow);
             AddPreference(flow,"Minimizar para a bandeja do Windows",options.MinimizeToTray,v=>options.MinimizeToTray=v);
             AddPreference(flow,"Manter aberto na bandeja ao fechar a janela",options.CloseToTray,v=>options.CloseToTray=v);
             AddPreference(flow,"Manter a janela sempre visível",options.AlwaysOnTop,v=>{options.AlwaysOnTop=v;TopMost=v;});
+            BuildApplicationPreferences(flow);
             var help=StudioTheme.Label("Na bandeja, dê dois cliques no ícone para abrir.\nPara encerrar de verdade, use Sair no menu do ícone.\n\nAtalhos\nCtrl + Enter  —  gerar e falar\nEsc  —  parar áudio e geração\nCtrl + ,  —  configurações",10);help.Dock=DockStyle.None;help.Size=new Size(580,210);help.Margin=new Padding(0,28,0,0);help.ForeColor=StudioTheme.Muted;flow.Controls.Add(help);
             BuildTwitchSettings();
             BuildHistorySettings();
-            var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2};footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,112));var status=StudioTheme.Label(credentialStatus.Text,9);status.ForeColor=StudioTheme.Muted;credentialStatus.TextChanged+=(s,e)=>status.Text=credentialStatus.Text;footer.Controls.Add(status,0,0);var done=new StudioButton{Dock=DockStyle.Fill,Margin=new Padding(10)};StudioTheme.Button(done,"Concluir",true);done.Click+=(s,e)=>settingsForm.Close();footer.Controls.Add(done,1,0);root.Controls.Add(footer,0,2);
+            var footer=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2};footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,142));var status=StudioTheme.Label(credentialStatus.Text,9);status.ForeColor=StudioTheme.Muted;credentialStatus.TextChanged+=(s,e)=>status.Text=credentialStatus.Text;footer.Controls.Add(status,0,0);var done=new StudioButton{Dock=DockStyle.Fill,Margin=new Padding(10)};StudioTheme.Button(done,"Concluir",true);done.Click+=(s,e)=>settingsForm.Close();footer.Controls.Add(done,1,0);root.Controls.Add(footer,0,2);
         }
         private void AddPreference(FlowLayoutPanel flow,string title,bool value,Action<bool> set)
         { var c=new CheckBox{Text=title,Checked=value,ForeColor=StudioTheme.Text,AutoSize=false,Size=new Size(580,40)};c.CheckedChanged+=(s,e)=>{set(c.Checked);SavePreferences();};flow.Controls.Add(c); }
-        private void OpenSettings() { if(!settingsForm.Visible){var area=Screen.FromControl(this).WorkingArea;settingsForm.StartPosition=FormStartPosition.Manual;settingsForm.Location=new Point(Math.Max(area.Left,Math.Min(area.Right-settingsForm.Width,Left+(Width-settingsForm.Width)/2)),Math.Max(area.Top,Math.Min(area.Bottom-settingsForm.Height,Top+(Height-settingsForm.Height)/2)));settingsForm.Show(this);}settingsForm.WindowState=FormWindowState.Normal;settingsForm.Activate(); }
+        private void OpenSettings() { RefreshStartupPreference(); if(!settingsForm.Visible){var area=Screen.FromControl(this).WorkingArea;settingsForm.StartPosition=FormStartPosition.Manual;settingsForm.Location=new Point(Math.Max(area.Left,Math.Min(area.Right-settingsForm.Width,Left+(Width-settingsForm.Width)/2)),Math.Max(area.Top,Math.Min(area.Bottom-settingsForm.Height,Top+(Height-settingsForm.Height)/2)));settingsForm.Show(this);}settingsForm.WindowState=FormWindowState.Normal;settingsForm.Activate(); }
         private void RefreshSummary() {if(providerSummary==null)return;providerSummary.Text=providerBox.Text;var voice=voiceBox.SelectedItem as SpeechChoice;voiceSummary.Text=voice==null?"Escolha uma voz em Configurações.":voice.Name;}
         private void RefreshPlayback() {if(pauseButton==null)return;pauseButton.Enabled=falador.IsPlaying;pauseButton.Text=falador.Paused?"Continuar":"Pausar";replayButton.Enabled=exportButton.Enabled=lastAudio!=null && !busy;}
         private void ApplyVolume() {try {falador.SetVolume(options.Muted?0:options.VolumePercent);}catch(Exception ex){ShowError(ex);}volumeLabel.Text=options.VolumePercent+"%";muteButton.Text=options.Muted?"Ativar som":"Mudo";muteButton.ForeColor=options.Muted?StudioTheme.AccentText:StudioTheme.Text;SavePreferences();}
@@ -193,7 +249,7 @@ namespace TTS
         private void ExportAudio() {if(lastAudio==null)return;using(var dialog=new SaveFileDialog{Filter="Áudio WAV (*.wav)|*.wav",FileName="TTS-4K.wav"}){if(dialog.ShowDialog(this)!=DialogResult.OK)return;try{File.WriteAllBytes(dialog.FileName,lastAudio);credentialStatus.Text="Áudio salvo. O arquivo mantém o volume original da geração.";}catch(Exception){credentialStatus.Text="Não foi possível salvar o áudio nesta pasta.";}}}
         private void SetupTray()
         {
-            trayIcon.Icon=Icon ?? SystemIcons.Application;trayIcon.Text="TTS 4K";var menu=new ContextMenuStrip();menu.Items.Add("Abrir TTS 4K",null,(s,e)=>RestoreFromTray());menu.Items.Add("Configurações",null,(s,e)=>{RestoreFromTray();OpenSettings();});menu.Items.Add("Parar áudio",null,(s,e)=>buttonParar.PerformClick());menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Sair",null,(s,e)=>{exitRequested=true;Close();});trayIcon.ContextMenuStrip=menu;trayIcon.DoubleClick+=(s,e)=>RestoreFromTray();
+            trayIcon.Icon=Icon ?? SystemIcons.Application;trayIcon.Text="TTS 4K";var menu=new ContextMenuStrip();StudioTheme.Menu(menu);menu.Items.Add("Abrir TTS 4K",null,(s,e)=>RestoreFromTray());menu.Items.Add("Configurações",null,(s,e)=>{RestoreFromTray();OpenSettings();});menu.Items.Add("Parar áudio",null,(s,e)=>buttonParar.PerformClick());menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Sair",null,(s,e)=>{exitRequested=true;Close();});trayIcon.ContextMenuStrip=menu;trayIcon.DoubleClick+=(s,e)=>RestoreFromTray();
             Resize+=(s,e)=>{if(WindowState==FormWindowState.Minimized && options.MinimizeToTray)HideToTray();};
             FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing && options.CloseToTray && !exitRequested){e.Cancel=true;HideToTray();}};
         }

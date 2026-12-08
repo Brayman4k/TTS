@@ -17,7 +17,7 @@ $manifest+= 'installed-files.txt'
 $manifest | Set-Content -LiteralPath (Join-Path $payload 'installed-files.txt') -Encoding UTF8
 Compress-Archive -Path (Join-Path $payload '*') -DestinationPath (Join-Path $stage 'payload.zip') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'setup.cmd'),(Join-Path $PSScriptRoot 'install.ps1') -Destination $stage -Force
-$target=Join-Path $OutputDir 'TTS-4K-1.4.3-Setup.exe'
+$target=Join-Path $OutputDir 'TTS-4K-1.4.8-Setup.exe'
 $sed=@"
 [Version]
 Class=IEXPRESS
@@ -31,11 +31,11 @@ InsideCompressed=0
 CAB_FixedSize=0
 CAB_ResvCodeSigning=0
 RebootMode=N
-InstallPrompt=Instalar TTS 4K 1.4.3 para este usuario do Windows?
+InstallPrompt=Instalar TTS 4K 1.4.8 para este usuario do Windows?
 DisplayLicense=
 FinishMessage=
 TargetName=$target
-FriendlyName=TTS 4K 1.4.3
+FriendlyName=TTS 4K 1.4.8
 AppLaunched=cmd.exe /c setup.cmd
 PostInstallCmd=<None>
 AdminQuietInstCmd=cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Silent

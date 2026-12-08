@@ -42,6 +42,7 @@ namespace TTS
         }
         public Form1()
         {
+            StudioTheme.SetLight(options.LightTheme);
             InitializeComponent();
             BuildInterface();
             providerBox.SelectedIndexChanged += async (sender, e) => { SaveOptions(false); await LoadVoicesAsync(); };
@@ -52,7 +53,11 @@ namespace TTS
             configureButton.Click += ConfigureCredentials;
             removeButton.Click += RemoveCredentials;
             Shown += async (sender, e) => {
+                Task updateCheck = autoText == null && options.CheckUpdatesOnStartup ? CheckForUpdatesAsync(false) : Task.CompletedTask;
+                Task twitchRestore = autoText == null ? ConnectTwitch(false) : Task.CompletedTask;
                 await LoadVoicesAsync();
+                await twitchRestore;
+                await updateCheck;
                 if (autoText != null && !IsDisposed) await SpeakAsync(autoText, autoUser);
             };
             UpdateControls();
@@ -67,7 +72,7 @@ namespace TTS
             binding = false;
         }
         private void AddLabel(string text, int x, int y)
-        { var label = new Label { Text = text, ForeColor = Color.White }; label.SetBounds(x, y, 180, 20); Controls.Add(label); }
+        { var label = new Label { Text = text, ForeColor = StudioTheme.Text }; label.SetBounds(x, y, 180, 20); Controls.Add(label); }
         private void SaveOptions(bool selections = true)
         {
             if (binding || busy) return;
@@ -161,8 +166,8 @@ namespace TTS
                     {
                         var label = new Label { Text = "Cole sua API key. Ela será salva com proteção do Windows.", AutoSize = true, Location = new Point(12, 15) };
                         input.SetBounds(12, 45, 456, 25);
-                        var save = new StudioButton { Text = "Salvar", DialogResult = DialogResult.OK }; save.SetBounds(300, 100, 78, 30);
-                        var cancel = new StudioButton { Text = "Cancelar", DialogResult = DialogResult.Cancel }; cancel.SetBounds(388, 100, 80, 30);
+                        var save = new StudioButton { Text = "Salvar", SingleLineText = true, DialogResult = DialogResult.OK }; save.SetBounds(196, 100, 128, 40);
+                        var cancel = new StudioButton { Text = "Cancelar", SingleLineText = true, DialogResult = DialogResult.Cancel }; cancel.SetBounds(336, 100, 132, 40);
                         StudioTheme.Button(save, "Salvar", true); StudioTheme.Button(cancel, "Cancelar");
                         dialog.Controls.AddRange(new Control[] { label, input, save, cancel });
                         dialog.AcceptButton = save; dialog.CancelButton = cancel;
@@ -253,11 +258,13 @@ namespace TTS
         private async void buttonFalar_Click(object sender, EventArgs e) { await SpeakAsync(richTextBox1.Text, textBoxUsername.Text); }
         private void buttonParar_Click(object sender, EventArgs e) {
             queuePaused=true;RefreshQueue();
+            updateLifetime.Cancel();
             ++playbackGeneration; if (operation != null) operation.Cancel(); falador.Stop();
             RefreshPlayback();
             credentialStatus.Text = "Reprodução interrompida. Uma geração já aceita pode consumir créditos.";
         }
         private void Form1_FormClosed(object sender, FormClosedEventArgs e) {
+            updateLifetime.Cancel();
             ++playbackGeneration; if (operation != null) operation.Cancel();
             if(twitchOperation!=null)twitchOperation.Cancel();
             if(twitch!=null)twitch.Dispose();

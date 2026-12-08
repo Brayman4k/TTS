@@ -113,3 +113,24 @@ Em **Configurações → Aplicativo**, ative as opções de minimizar ou fechar 
 - **Excluir selecionados** remove definitivamente os selecionados após confirmação, inclusive os salvos.
 - Em **Configurações → Histórico**, ajuste os dias e MB dos recentes, depois clique em **Aplicar e limpar recentes**. Padrão: 7 dias e 250 MB.
 - Os salvos podem ocupar espaço além desse limite. A lista informa o consumo separado dos recentes e salvos.
+
+## Inicialização e atualizações (1.4.4)
+
+Em **Configurações → Aplicativo**, marque **Iniciar com o Windows** para abrir o TTS no login da sua conta. Para desfazer, desmarque. A opção registra o caminho do executável atual, então uma pasta portátil não deve ser movida sem reconfigurar a opção.
+
+Marque **Verificar atualizações automaticamente ao abrir** para consultar o GitHub em cada abertura normal. Ou use **Verificar atualizações agora**. Quando houver uma versão estável mais recente:
+
+- **Baixar e instalar:** baixa e confere o instalador; encerra o TTS e inicia a instalação. O áudio e a fila de resgates serão interrompidos.
+- **Baixar versão portátil:** aparece no lugar de Baixar e instalar quando executado fora da instalação registrada. Escolha onde salvar o ZIP, aguarde a conferência e extraia em uma pasta nova. O TTS atual permanece aberto; feche-o antes de abrir o novo. As configurações e o histórico continuam no mesmo perfil do Windows. Reative Iniciar com o Windows na pasta nova, se necessário.
+- **Ignorar:** fecha o aviso; a próxima abertura pode avisar novamente.
+- **Não me notificar novamente:** desmarca a verificação automática. Você pode reativá-la ou consultar manualmente quando quiser.
+
+As duas opções começam desmarcadas. Sem internet, a falha da consulta aparece nas configurações e não impede o uso do aplicativo.
+
+## Tema (1.4.7)
+
+Em **Configurações → Aplicativo → Tema**, escolha **Escuro** ou **Claro**. A mudança é imediata e persistida. Use os botões no topo das configurações para alternar as seções; Ctrl+Tab também avança entre elas.
+
+## Sessão Twitch (1.4.8)
+
+Ao abrir normalmente, o TTS tenta restaurar e validar a sessão salva, sem abrir o navegador. Falhas de rede preservam a sessão local para uma nova tentativa. Autorizações expiradas ou revogadas podem exigir clicar em Conectar com Twitch novamente. A leitura dos resgates continua sendo iniciada manualmente.

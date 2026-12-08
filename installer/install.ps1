@@ -33,7 +33,7 @@ try {
     $uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TTS4K'
     New-Item -Path $uninstall -Force | Out-Null
     $properties = @{
-        DisplayName='TTS 4K'; DisplayVersion='1.4.3'; Publisher='Brayman4k';
+        DisplayName='TTS 4K'; DisplayVersion='1.4.8'; Publisher='Brayman4k';
         InstallLocation=$InstallDir; DisplayIcon=(Join-Path $InstallDir 'TTS 4K.exe');
         URLInfoAbout='https://github.com/Brayman4k/TTS';
         UninstallString=('"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}"' -f "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe", (Join-Path $InstallDir 'uninstall.ps1'))

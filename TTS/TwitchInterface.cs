@@ -21,7 +21,7 @@ namespace TTS
         private bool queuePaused,processingRedemption;
         private void BuildTwitchSettings()
         {
-            var page=new TabPage("Twitch") {BackColor=StudioTheme.Surface,Padding=new Padding(18)};settingsTabs.TabPages.Add(page);
+            var page=new Panel {Text="Twitch",BackColor=StudioTheme.Surface,Padding=new Padding(18)};settingsTabs.TabPages.Add(page);
             var grid=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=9};grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,140));grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));page.Controls.Add(grid);
             foreach(int height in new[]{76,36,46,40,40,38,46,42})grid.RowStyles.Add(new RowStyle(SizeType.Absolute,height));grid.RowStyles.Add(new RowStyle(SizeType.Percent,100));
             var intro=StudioTheme.Label("Conecte a conta do canal e escolha uma recompensa que peça uma mensagem. Cada resgate entra na fila de leitura.",10);grid.Controls.Add(intro,0,0);grid.SetColumnSpan(intro,2);
@@ -43,18 +43,27 @@ namespace TTS
             var clear=new StudioButton{Dock=DockStyle.Fill};StudioTheme.Button(clear,"Limpar fila");clear.Click+=(s,e)=>{redemptionQueue.Clear();RefreshQueue();};panel.Controls.Add(clear,0,2);return panel;
         }
         private void RefreshQueue(){if(queueStatus!=null){queueStatus.Text="Fila Twitch · "+redemptionQueue.Count+" pendentes";queueToggle.Text=queuePaused?"Retomar fila":"Pausar fila";}}
-        private async Task ConnectTwitch()
+        private async Task ConnectTwitch(bool interactive = true)
         {
             if(twitchOperation!=null)return;
             string clientId=System.Configuration.ConfigurationManager.AppSettings["TwitchClientId"];
             if(string.IsNullOrWhiteSpace(clientId)){twitchStatus.Text="O login será habilitado após o cadastro do TTS 4K na Twitch. Esta versão de teste ainda não está configurada.";return;}
-            twitchOperation=new CancellationTokenSource(TimeSpan.FromMinutes(5));var current=twitchOperation;
+            var savedSession = TwitchSession.Load(clientId.Trim());
+            if (!interactive && savedSession == null) return;
+            twitchOperation=new CancellationTokenSource(TimeSpan.FromMinutes(interactive ? 5 : 1));var current=twitchOperation;
             twitchRewards.Items.Clear();
-            twitchConnect.Enabled=twitchListen.Enabled=false;twitchStatus.Text="Conectando. Se solicitado, autorize a conta no navegador.";
+            twitchConnect.Enabled=twitchListen.Enabled=false;twitchStatus.Text=interactive ? "Conectando. Se solicitado, autorize a conta no navegador." : "Restaurando sessão Twitch salva…";
             try{
-                if(twitch!=null)twitch.Dispose();twitch=new TwitchClient();twitch.Session=TwitchSession.Load(clientId.Trim());
+                if(twitch!=null)twitch.Dispose();twitch=new TwitchClient();twitch.Session=savedSession;
                 if(twitch.Session==null)await twitch.AuthorizeAsync(clientId.Trim(),current.Token);
-                var rewards=await twitch.RewardsAsync(current.Token);current.Token.ThrowIfCancellationRequested();
+                List<SpeechChoice> rewards;
+                try { rewards = await twitch.RewardsAsync(current.Token); }
+                catch (TwitchAuthException) {
+                    if (!interactive) throw;
+                    await twitch.AuthorizeAsync(clientId.Trim(), current.Token);
+                    rewards = await twitch.RewardsAsync(current.Token);
+                }
+                current.Token.ThrowIfCancellationRequested();
                 string saved=options.TwitchRewardId;twitchRewards.Items.Clear();twitchRewards.Items.AddRange(rewards.Cast<object>().ToArray());twitchRewards.SelectedItem=rewards.FirstOrDefault(r=>r.Id==saved);
                 twitchAccount.Text=twitch.Login;twitchConnect.Text="Atualizar recompensas";
                 twitchStatus.Text="Conectado: "+twitch.Login+". "+rewards.Count+" recompensas com texto disponíveis.";

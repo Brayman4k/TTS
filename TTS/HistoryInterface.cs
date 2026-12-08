@@ -39,14 +39,14 @@ namespace TTS
                 historyForm = new Form { Text = "Histórico de áudios · TTS 4K", ClientSize = new Size(940, 570), MinimumSize = new Size(900, 560), BackColor = StudioTheme.Background, ForeColor = StudioTheme.Text, Font = new Font("Segoe UI", 10), Icon = Icon, ShowInTaskbar = false, Padding = new Padding(20) };
                 historyForm.FormClosing += (s,e) => { if (e.CloseReason == CloseReason.UserClosing && !exitRequested) { e.Cancel = true; historyForm.Hide(); } };
                 var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5 };
-                root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 32)); root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
+                root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 32)); root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); root.RowStyles.Add(new RowStyle(SizeType.AutoSize)); root.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
                 historyForm.Controls.Add(root); root.Controls.Add(StudioTheme.Label("Histórico de áudios", 22, true), 0, 0);
                 var hint = StudioTheme.Label("Selecione um áudio para ouvir. Use Ctrl ou Shift para selecionar vários.", 9); hint.ForeColor = StudioTheme.Muted; root.Controls.Add(hint, 0, 1);
                 historyList = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false, BackColor = StudioTheme.Surface, ForeColor = StudioTheme.Text, BorderStyle = BorderStyle.None, ShowItemToolTips = true };
                 StudioTheme.HistoryList(historyList);
                 historyList.Columns.Add("Data", 140); historyList.Columns.Add("Mensagem", 310); historyList.Columns.Add("Voz / provedor", 210); historyList.Columns.Add("Tamanho", 85); historyList.Columns.Add("Estado", 85);
                 historyList.DoubleClick += (s,e) => PlayHistory(); root.Controls.Add(historyList, 0, 2);
-                var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0, 8, 0, 0) };
+                var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, Margin = new Padding(0, 8, 0, 0) };
                 AddHistoryButton(actions, "Ouvir selecionado", 158, PlayHistory);
                 AddHistoryButton(actions, "Salvar selecionados", 174, SaveHistorySelection);
                 AddHistoryButton(actions, "Excluir selecionados", 176, DeleteHistorySelection);
@@ -61,7 +61,19 @@ namespace TTS
         }
         private static void AddHistoryButton(FlowLayoutPanel panel, string text, int width, Action click)
         {
-            var button = new StudioButton { Width = width }; StudioTheme.Button(button, text); button.Click += (s,e) => click(); panel.Controls.Add(button);
+            var button = new StudioButton { Width = width, SingleLineText = true, Margin = new Padding(0, 0, 8, 8) };
+            StudioTheme.Button(button, text);
+            Action fit = () => {
+                if (!button.IsHandleCreated) return;
+                using (var graphics = button.CreateGraphics()) {
+                    float scale = graphics.DpiX / 96f;
+                    int textWidth = TextRenderer.MeasureText(graphics, button.Text, button.Font, Size.Empty, TextFormatFlags.SingleLine).Width;
+                    button.Width = Math.Max((int)Math.Ceiling(width * scale), textWidth + (int)Math.Ceiling(48 * scale));
+                    button.Height = Math.Max((int)Math.Ceiling(40 * scale), button.Font.Height + 16);
+                }
+            };
+            button.HandleCreated += (s,e) => fit(); button.FontChanged += (s,e) => fit();
+            button.Click += (s,e) => click(); panel.Controls.Add(button);
         }
         private AudioHistoryEntry[] HistorySelection()
         {
@@ -112,7 +124,7 @@ namespace TTS
         }
         private void BuildHistorySettings()
         {
-            var page = new TabPage("Histórico") { BackColor = StudioTheme.Surface, Padding = new Padding(22) }; settingsTabs.TabPages.Add(page);
+            var page = new Panel {Text="Histórico", BackColor = StudioTheme.Surface, Padding = new Padding(22) }; settingsTabs.TabPages.Add(page);
             var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 7 };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
             foreach (int height in new[] { 52, 48, 48, 96, 78, 52 }) grid.RowStyles.Add(new RowStyle(SizeType.Absolute, height)); grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); page.Controls.Add(grid);

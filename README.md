@@ -2,7 +2,31 @@
 
 Transforme texto e mensagens da live em voz usando **Google Cloud ou ElevenLabs**, com sua própria conta.
 
-[Baixar instalador](https://github.com/Brayman4k/TTS/releases/download/v1.4.3/TTS-4K-1.4.3-Setup.exe) · [Versão portátil](https://github.com/Brayman4k/TTS/releases/download/v1.4.3/TTS-4K-1.4.3-Portable.zip) · [Tutorial](TUTORIAL.md)
+[Baixar instalador](https://github.com/Brayman4k/TTS/releases/download/v1.4.8/TTS-4K-1.4.8-Setup.exe) · [Versão portátil](https://github.com/Brayman4k/TTS/releases/download/v1.4.8/TTS-4K-1.4.8-Portable.zip) · [Tutorial](TUTORIAL.md)
+
+## Versão 1.4.8
+
+Botões do histórico dimensionados para texto e ícone em uma linha; quando necessário, a barra organiza os botões em mais de uma fileira. Botões da janela de chave ElevenLabs ampliados. A sessão Twitch salva é restaurada e validada na abertura normal, sem abrir o navegador automaticamente. Isso não inicia a leitura de resgates: clique em **Iniciar resgates** quando estiver pronto. Sessões expiradas ou revogadas podem exigir nova autorização.
+
+Navegação de configurações com painéis próprios, sem a moldura branca do controle de abas do Windows. Em espaços menores, os botões de seção ocupam mais de uma linha. Ctrl+Tab e Ctrl+Shift+Tab alternam as seções.
+
+Escolha **Escuro** ou **Claro** em **Configurações → Aplicativo → Tema**. A mudança é imediata na tela principal, configurações e histórico, e fica salva para as próximas aberturas. O menu da bandeja acompanha o tema. O escuro continua sendo o padrão; o claro usa fundos claros, texto escuro e destaques vermelhos. Diálogos nativos do Windows seguem o sistema.
+
+Ícones vetoriais nos botões e abas para identificar configurações, histórico, voz, reprodução, volume, salvamento, exclusão e atualizações. Os textos foram mantidos e os ícones de pausa e mudo acompanham o estado da reprodução. Sem dependências de fontes de emoji ou imagens externas.
+
+### Inicialização e atualizações (incluídas desde a 1.4.4)
+
+Em **Configurações → Aplicativo**:
+- **Iniciar com o Windows** registra o executável atual apenas para o usuário do Windows, sem exigir administrador. Na versão portátil, mantenha a pasta no mesmo local; se movê-la, reative a opção. O Gerenciador de Tarefas do Windows também pode desabilitar programas de inicialização.
+- **Verificar atualizações automaticamente ao abrir** consulta a última release estável pública do GitHub ao abrir a interface, sem bloquear a consulta de vozes. Começa desmarcada. Chamadas com argumentos de bots não fazem essa consulta automática.
+- **Verificar atualizações agora** permite consultar manualmente, inclusive com a opção automática desmarcada.
+- O aviso oferece **Baixar e instalar**, **Ignorar** (fecha o aviso nesta sessão) e **Não me notificar novamente** (desativa a verificação automática até ser reativada nas configurações).
+
+O pacote é baixado somente após a escolha do usuário. O aplicativo confere tamanho e SHA-256 informado pelo GitHub; sem essas informações, não utiliza o arquivo. Na versão instalada, fecha o TTS e inicia o instalador, interrompendo áudio e descartando a fila de resgates. Na versão portátil, o botão muda para **Baixar versão portátil** e salva o ZIP no local escolhido, mantendo o TTS aberto. Extraia o ZIP em uma pasta nova e feche a versão atual antes de abrir a nova. Configurações, chaves e histórico permanecem no perfil do mesmo usuário do Windows. Ao mudar de pasta, reative Iniciar com o Windows no novo executável. Se a consulta ou download falhar, o TTS permanece aberto. A atualização não é instalada silenciosamente.
+
+O modo instalado é reconhecido pelo caminho registrado na desinstalação do Windows. Uma cópia executada fora desse caminho usa o modo portátil; ambos os modos são identificados nas configurações.
+
+Compilação verificada; testes manuais de inicialização, aviso, download e instalação pendentes.
 
 ## Versão 1.4.3
 
@@ -29,7 +53,7 @@ A lista retornada pela API não garante acesso a todas as vozes ou modelos: perm
 
 Windows 10/11 de 64 bits, .NET Framework 4.7.2 ou superior e internet.
 
-1. Instale `TTS-4K-1.4.3-Setup.exe` ou extraia todo o pacote portátil.
+1. Instale `TTS-4K-1.4.8-Setup.exe` ou extraia todo o pacote portátil.
 2. Abra **TTS 4K → Configurações → Voz e API** e escolha o provedor.
 3. Clique em **Configurar Google Cloud...** para importar o JSON de conta de serviço, ou **Configurar ElevenLabs...** para colar sua API key.
 4. O aplicativo consulta as vozes da API. Use **Atualizar vozes** para atualizar a lista.

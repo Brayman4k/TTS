@@ -9,7 +9,8 @@ New-Item -ItemType Directory -Force -Path $payload | Out-Null
 $bin=Join-Path $root 'TTS\bin\Release'
 if (!(Test-Path (Join-Path $bin 'TTS 4K.exe'))) { throw 'Compile a solução em Release antes de gerar o instalador.' }
 Get-ChildItem -LiteralPath $bin -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in @('TTS 4K.exe','TTS 4K.exe.config') } | Copy-Item -Destination $payload -Force
-Copy-Item -LiteralPath (Join-Path $root 'README.md'),(Join-Path $root 'TUTORIAL.md') -Destination $payload -Force
+Get-ChildItem -LiteralPath $root -Filter 'README*.md' -File | Copy-Item -Destination $payload -Force
+Copy-Item -LiteralPath (Join-Path $root 'TUTORIAL.md') -Destination $payload -Force
 Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination $payload -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination $payload -Force
 $manifest=@(Get-ChildItem -LiteralPath $payload -File -Recurse | ForEach-Object { $_.FullName.Substring($payload.Length+1) })
@@ -17,7 +18,7 @@ $manifest+= 'installed-files.txt'
 $manifest | Set-Content -LiteralPath (Join-Path $payload 'installed-files.txt') -Encoding UTF8
 Compress-Archive -Path (Join-Path $payload '*') -DestinationPath (Join-Path $stage 'payload.zip') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'setup.cmd'),(Join-Path $PSScriptRoot 'install.ps1') -Destination $stage -Force
-$target=Join-Path $OutputDir 'TTS-4K-1.4.8-Setup.exe'
+$target=Join-Path $OutputDir 'TTS-4K-1.5.0-Setup.exe'
 $sed=@"
 [Version]
 Class=IEXPRESS
@@ -31,11 +32,11 @@ InsideCompressed=0
 CAB_FixedSize=0
 CAB_ResvCodeSigning=0
 RebootMode=N
-InstallPrompt=Instalar TTS 4K 1.4.8 para este usuario do Windows?
+InstallPrompt=Instalar TTS 4K 1.5.0 para este usuario do Windows?
 DisplayLicense=
 FinishMessage=
 TargetName=$target
-FriendlyName=TTS 4K 1.4.8
+FriendlyName=TTS 4K 1.5.0
 AppLaunched=cmd.exe /c setup.cmd
 PostInstallCmd=<None>
 AdminQuietInstCmd=cmd.exe /c powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Silent

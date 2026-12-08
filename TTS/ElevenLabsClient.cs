@@ -43,8 +43,8 @@ namespace TTS
         }
         internal static string DescribeError(int code, string path, string raw, string key, string submittedText = null)
         {
-            string stage = path.StartsWith("v2/voices", StringComparison.Ordinal) ? "carregar vozes"
-                : path.StartsWith("v1/models", StringComparison.Ordinal) ? "carregar modelos" : "gerar áudio";
+            string stage = path.StartsWith("v2/voices", StringComparison.Ordinal) ? L.T("carregar vozes")
+                : path.StartsWith("v1/models", StringComparison.Ordinal) ? L.T("carregar modelos") : L.T("gerar áudio");
             string status = null, detail = null;
             try {
                 if (raw != null && raw.Length <= 16384) {
@@ -65,32 +65,32 @@ namespace TTS
             } catch (Exception) { status = null; detail = null; }
             string advice;
             switch (status) {
-                case "invalid_api_key": case "missing_api_key": advice = "A chave foi recusada. Confira se copiou a API key completa."; break;
-                case "missing_permissions": case "insufficient_permissions": advice = "A chave não permite esta consulta. Confira as permissões de Voices e Models no painel ElevenLabs."; break;
-                case "quota_exceeded": case "insufficient_credits": advice = "A conta não tem créditos suficientes para esta operação."; break;
-                case "voice_not_found": case "invalid_voice_id": advice = "A voz não foi encontrada ou não está disponível para esta chave."; break;
-                case "model_not_found": case "unsupported_model": advice = "O modelo não está disponível para esta operação."; break;
-                case "invalid_output_format": advice = "A ElevenLabs recusou o formato de áudio solicitado."; break;
-                case "max_character_limit_exceeded": case "text_too_long": advice = "O texto ultrapassa o limite do modelo selecionado."; break;
+                case "invalid_api_key": case "missing_api_key": advice = L.T("A chave foi recusada. Confira se copiou a API key completa."); break;
+                case "missing_permissions": case "insufficient_permissions": advice = L.T("A chave não permite esta consulta. Confira as permissões de Voices e Models no painel ElevenLabs."); break;
+                case "quota_exceeded": case "insufficient_credits": advice = L.T("A conta não tem créditos suficientes para esta operação."); break;
+                case "voice_not_found": case "invalid_voice_id": advice = L.T("A voz não foi encontrada ou não está disponível para esta chave."); break;
+                case "model_not_found": case "unsupported_model": advice = L.T("O modelo não está disponível para esta operação."); break;
+                case "invalid_output_format": advice = L.T("A ElevenLabs recusou o formato de áudio solicitado."); break;
+                case "max_character_limit_exceeded": case "text_too_long": advice = L.T("O texto ultrapassa o limite do modelo selecionado."); break;
                 default:
-                    advice = code == 401 || code == 403 ? "Confira a chave e as permissões da conta."
-                        : code == 429 ? "Limite de requisições atingido; tente novamente mais tarde."
-                        : code == 402 ? "Confira os créditos e o plano da conta."
-                        : code == 400 || code == 422 ? "A API recusou um parâmetro desta consulta."
-                        : "Não foi possível concluir a consulta à ElevenLabs.";
+                    advice = code == 401 || code == 403 ? L.T("Confira a chave e as permissões da conta.")
+                        : code == 429 ? L.T("Limite de requisições atingido; tente novamente mais tarde.")
+                        : code == 402 ? L.T("Confira os créditos e o plano da conta.")
+                        : code == 400 || code == 422 ? L.T("A API recusou um parâmetro desta consulta.")
+                        : L.T("Não foi possível concluir a consulta à ElevenLabs.");
                     break;
             }
             string reason = SanitizeDetail(detail, key, submittedText);
             string safeStatus = status != null && Regex.IsMatch(status, "^[a-z][a-z0-9_]{0,79}$") && (string.IsNullOrEmpty(key) || !status.Contains(key)) ? " · " + status : "";
-            return "ElevenLabs: falha ao " + stage + " (HTTP " + code + safeStatus + "). " + advice + (string.IsNullOrWhiteSpace(reason) ? "" : "\nDetalhe: " + reason);
+            return L.T("ElevenLabs: falha ao ") + stage + " (HTTP " + code + safeStatus + "). " + advice + (string.IsNullOrWhiteSpace(reason) ? "" : L.T("\nDetalhe: ") + reason);
         }
         private static string SanitizeDetail(string text, string key, string submittedText)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             // Remove the known credential before truncation, plus token-shaped values.
-            if (!string.IsNullOrEmpty(key)) { text = text.Replace(key, "[chave ocultada]").Replace(Uri.EscapeDataString(key), "[chave ocultada]"); }
-            if (!string.IsNullOrEmpty(submittedText)) text = text.Replace(submittedText, "[texto omitido]");
-            text = Regex.Replace(text, @"[A-Za-z0-9_\-]{24,}", "[identificador omitido]");
+            if (!string.IsNullOrEmpty(key)) { text = text.Replace(key, L.T("[chave ocultada]")).Replace(Uri.EscapeDataString(key), L.T("[chave ocultada]")); }
+            if (!string.IsNullOrEmpty(submittedText)) text = text.Replace(submittedText, L.T("[texto omitido]"));
+            text = Regex.Replace(text, @"[A-Za-z0-9_\-]{24,}", L.T("[identificador omitido]"));
             text = Regex.Replace(text, @"[\x00-\x1f\x7f]+", " ");
             return text.Length <= 400 ? text : text.Substring(0, 400) + "…";
         }
@@ -107,11 +107,11 @@ namespace TTS
                 {
                     string id = (string)voice["voice_id"];
                     if (!String.IsNullOrWhiteSpace(id) && seen.Add(id))
-                        result.Add(new SpeechChoice { Id = id, Name = ((string)voice["name"] ?? "Voz sem nome") });
+                        result.Add(new SpeechChoice { Id = id, Name = ((string)voice["name"] ?? L.T("Voz sem nome")) });
                 }
                 if ((bool?)data["has_more"] != true) break;
                 next = (string)data["next_page_token"];
-                if (String.IsNullOrEmpty(next) || !pages.Add(next)) throw new SpeechApiException("Não foi possível carregar todas as vozes. Tente atualizar a lista.");
+                if (String.IsNullOrEmpty(next) || !pages.Add(next)) throw new SpeechApiException(L.T("Não foi possível carregar todas as vozes. Tente atualizar a lista."));
             } while (true);
             return result;
         }
@@ -132,7 +132,7 @@ namespace TTS
         }
         internal static byte[] PcmToWave(byte[] pcm, int volume)
         {
-            if (pcm.Length == 0 || pcm.Length % 2 != 0) throw new InvalidDataException("Áudio PCM inválido.");
+            if (pcm.Length == 0 || pcm.Length % 2 != 0) throw new InvalidDataException(L.T("Áudio PCM inválido."));
             double gain = Math.Pow(10, Math.Max(-20, Math.Min(0, volume)) / 20.0);
             using (var stream = new MemoryStream())
             using (var writer = new BinaryWriter(stream))

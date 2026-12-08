@@ -11,9 +11,10 @@ namespace TTS
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            L.Initialize("auto");
             try { MigrateLegacyData(); }
             catch (Exception) {
-                MessageBox.Show("Não foi possível migrar os dados da versão anterior para TTS4K. Feche as versões antigas e confira as permissões da pasta. Seus arquivos foram preservados.", "TTS 4K", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(L.T("Não foi possível migrar os dados da versão anterior para TTS4K. Feche as versões antigas e confira as permissões da pasta. Seus arquivos foram preservados."), "TTS 4K", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (args.Length == 0) Application.Run(new Form1());

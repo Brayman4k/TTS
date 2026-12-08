@@ -10,7 +10,7 @@ namespace TTS
     {
         internal static string ForAction(string text)
         {
-            text = (text ?? "").ToLowerInvariant();
+            text = L.Original(text ?? "").ToLowerInvariant();
             if (text == "configurações") return "settings";
             if (text == "histórico") return "history";
             if (text == "voz e api" || text.StartsWith("gerar")) return "mic";

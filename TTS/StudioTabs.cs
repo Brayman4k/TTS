@@ -45,7 +45,7 @@ namespace TTS
                 var button = (Button)navigation.Controls[i];
                 button.BackColor = i == selectedIndex ? StudioTheme.Accent : StudioTheme.Surface;
                 button.ForeColor = i == selectedIndex ? Color.White : StudioTheme.Text;
-                button.AccessibleDescription = i == selectedIndex ? "Seção selecionada" : "Abrir seção " + button.Text;
+                button.AccessibleDescription = i == selectedIndex ? L.T("Seção selecionada") : L.T("Abrir seção ") + button.Text;
                 button.Invalidate();
             }
         }

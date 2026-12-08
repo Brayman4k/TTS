@@ -37,7 +37,7 @@ namespace TTS
                 bool owns = false;
                 try {
                     try { owns = mutex.WaitOne(TimeSpan.FromSeconds(5)); } catch (AbandonedMutexException) { owns = true; }
-                    if (!owns) throw new IOException("O histórico está ocupado em outra janela.");
+                    if (!owns) throw new IOException(L.T("O histórico está ocupado em outra janela."));
                     Directory.CreateDirectory(Root); SafeDirectory(Root);
                     Directory.CreateDirectory(SavedRoot); SafeDirectory(SavedRoot);
                     return action();
@@ -48,16 +48,16 @@ namespace TTS
         {
             // Never clean through a junction or symlink, including an ancestor.
             for (var dir = new DirectoryInfo(path); dir != null; dir = dir.Parent)
-                if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("A pasta do histórico não pode ser um link.");
+                if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException(L.T("A pasta do histórico não pode ser um link."));
         }
         private string FilePath(string id, bool saved, string extension)
         {
             Guid parsed;
-            if (!Guid.TryParseExact(id, "N", out parsed)) throw new InvalidDataException("Identificador inválido no histórico.");
+            if (!Guid.TryParseExact(id, "N", out parsed)) throw new InvalidDataException(L.T("Identificador inválido no histórico."));
             string directory = saved ? SavedRoot : Root;
             string path = Path.GetFullPath(Path.Combine(directory, parsed.ToString("N") + extension));
             if (!path.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
-            if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("Arquivo do histórico inválido.");
+            if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException(L.T("Arquivo do histórico inválido."));
             return path;
         }
         private List<AudioHistoryEntry> ReadEntries()
@@ -74,7 +74,7 @@ namespace TTS
                     string metadata = FilePath(id, saved, ".json");
                     if (new FileInfo(metadata).Length <= 2 * 1024 * 1024) entry = JsonConvert.DeserializeObject<AudioHistoryEntry>(File.ReadAllText(metadata));
                 } catch (JsonException) { } catch (IOException) { }
-                if (entry == null) entry = new AudioHistoryEntry { Text = "Áudio recuperado (sem descrição)", CreatedUtc = info.LastWriteTimeUtc };
+                if (entry == null) entry = new AudioHistoryEntry { Text = L.T("Áudio recuperado (sem descrição)"), CreatedUtc = info.LastWriteTimeUtc };
                 entry.Id = id; entry.Saved = saved; entry.Bytes = info.Length;
                 // Use the managed file timestamp for retention even if metadata is damaged.
                 entry.CreatedUtc = info.LastWriteTimeUtc;

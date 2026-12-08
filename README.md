@@ -1,8 +1,22 @@
 # TTS 4K
 
+[Português](README.md) · [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [हिन्दी](README.hi.md)
+
 Transforme texto e mensagens da live em voz usando **Google Cloud ou ElevenLabs**, com sua própria conta.
 
-[Baixar instalador](https://github.com/Brayman4k/TTS/releases/download/v1.4.8/TTS-4K-1.4.8-Setup.exe) · [Versão portátil](https://github.com/Brayman4k/TTS/releases/download/v1.4.8/TTS-4K-1.4.8-Portable.zip) · [Tutorial](TUTORIAL.md)
+[Baixar instalador](https://github.com/Brayman4k/TTS/releases/download/v1.5.0/TTS-4K-1.5.0-Setup.exe) · [Versão portátil](https://github.com/Brayman4k/TTS/releases/download/v1.5.0/TTS-4K-1.5.0-Portable.zip) · [Tutorial](TUTORIAL.md)
+
+## Versão 1.5.0
+
+- **Iniciar minimizado**, em Configurações → Aplicativo. Sozinha, inicia na barra de tarefas; junto com **Minimizar para a bandeja do Windows**, inicia diretamente na bandeja. Dê dois cliques no ícone para restaurar. Chamadas por linha de comando preservam a janela normal. Isso não inicia a escuta de resgates Twitch automaticamente.
+- **Idioma da interface**: automático pelo Windows ou escolha manual de Português (Brasil), Inglês, Espanhol, Francês, Alemão, Chinês simplificado, Japonês e Hindi. Sistemas em outros idiomas usam inglês. Alterações entram em vigor na próxima abertura. Diálogos nativos seguem o idioma do Windows; nomes vindos das APIs e detalhes brutos dos erros não são traduzidos.
+- **Idioma Google**: filtra as vozes dos oito idiomas, incluindo Mandarim, além de Português de Portugal. A ElevenLabs detecta o idioma pelo texto, sem seletor de idioma. Essa configuração não traduz mensagens nem força sotaque estrangeiro; o idioma da interface é independente.
+- O aviso automático de atualização não abre uma janela quando o aplicativo está minimizado/oculto. Uma atualização encontrada continua acessível pelo aviso da tela principal ao restaurar.
+- README nos oito idiomas, incluídos tanto no instalador quanto no ZIP portátil. As traduções da interface ficam embutidas no executável.
+
+Compilação e integridade dos catálogos verificadas. Testes visuais, inicialização real e síntese nas APIs ficam pendentes para o usuário.
+
+Referências da implementação: [idioma no ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert), [idiomas por modelo](https://elevenlabs.io/docs/api-reference/models/list), [vozes Google](https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types).
 
 ## Versão 1.4.8
 
@@ -53,14 +67,14 @@ A lista retornada pela API não garante acesso a todas as vozes ou modelos: perm
 
 Windows 10/11 de 64 bits, .NET Framework 4.7.2 ou superior e internet.
 
-1. Instale `TTS-4K-1.4.8-Setup.exe` ou extraia todo o pacote portátil.
+1. Instale `TTS-4K-1.5.0-Setup.exe` ou extraia todo o pacote portátil.
 2. Abra **TTS 4K → Configurações → Voz e API** e escolha o provedor.
 3. Clique em **Configurar Google Cloud...** para importar o JSON de conta de serviço, ou **Configurar ElevenLabs...** para colar sua API key.
 4. O aplicativo consulta as vozes da API. Use **Atualizar vozes** para atualizar a lista.
 5. Escolha uma voz e, no ElevenLabs, um modelo. Na primeira utilização, a seleção é manual.
 6. Volte à tela principal, digite uma frase e clique em **Gerar e falar**. A geração consome a cota/créditos da sua conta.
 
-No Google, escolha o idioma antes da voz. No ElevenLabs, o idioma é inferido pelo modelo a partir do texto; o seletor de idioma do Google fica oculto. Escolha uma voz/modelo adequado ao idioma desejado.
+No Google, escolha o idioma antes da voz. Na ElevenLabs, o idioma é detectado automaticamente a partir do texto; não há seletor de idioma. O seletor específico do Google continua oculto na ElevenLabs.
 
 O instalador não tem assinatura digital. Os hashes SHA-256 acompanham os pacotes.
 
@@ -80,7 +94,7 @@ Para bots externos capazes de executar um programa com argumentos:
 
 Configure o provedor e a voz pela interface primeiro, no mesmo usuário do Windows do bot. O programa usa o provedor salvo e consulta a API para restaurar a voz selecionada. Uma voz removida ou indisponível exige nova escolha; outra voz não é escolhida silenciosamente.
 
-O terceiro argumento controla o idioma no Google: `Portugues-BR`, `Portugues-PT`, `Espanhol` ou `Ingles`. No ElevenLabs vale a voz/modelo salva. Cada chamada abre sua própria janela; serialize os acionamentos no bot para evitar falas sobrepostas. Passe argumentos sem concatenar conteúdo do chat em comandos de shell. Capture a saída de áudio no OBS.
+O terceiro argumento controla o idioma no Google: `Portugues-BR`, `Portugues-PT`, `Espanhol` ou `Ingles`. A 1.5.0 também aceita códigos como `fr-FR`, `de-DE`, `cmn-CN`, `ja-JP` e `hi-IN`. No ElevenLabs valem a voz e o modelo salvos, com idioma detectado pelo texto. Cada chamada abre sua própria janela; serialize os acionamentos no bot para evitar falas sobrepostas. Passe argumentos sem concatenar conteúdo do chat em comandos de shell. Capture a saída de áudio no OBS.
 
 ## Instalação, atualização e privacidade
 

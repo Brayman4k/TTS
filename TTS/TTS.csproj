@@ -169,6 +169,9 @@
   <ItemGroup>
     <Compile Include="CredentialStore.cs" />
     <Compile Include="SpeechOptions.cs" />
+    <Compile Include="LanguageSettings.cs" />
+    <Compile Include="Localization.cs" />
+    <EmbeddedResource Include="Locales\*.locale"><LogicalName>TTS.Locales.%(Filename).locale</LogicalName></EmbeddedResource>
     <Compile Include="ApplicationSettings.cs" />
     <Compile Include="StudioInterface.cs" />
     <Compile Include="StudioIcons.cs" />

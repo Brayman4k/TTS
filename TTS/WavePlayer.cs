@@ -12,7 +12,7 @@ namespace TTS
         internal short Channels;
         internal static WaveData Parse(byte[] bytes)
         {
-            if (bytes == null || bytes.Length < 44) throw new InvalidDataException("Áudio WAV incompleto.");
+            if (bytes == null || bytes.Length < 44) throw new InvalidDataException(L.T("Áudio WAV incompleto."));
             using (var reader = new BinaryReader(new MemoryStream(bytes)))
             {
                 if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "RIFF") throw new InvalidDataException();
@@ -26,7 +26,7 @@ namespace TTS
                     if (start + length > riffSize + 8L || length > int.MaxValue) throw new InvalidDataException();
                     if (id == "fmt ")
                     {
-                        if (length < 16 || reader.ReadUInt16() != 1) throw new InvalidDataException("Use WAV PCM de 16 bits.");
+                        if (length < 16 || reader.ReadUInt16() != 1) throw new InvalidDataException(L.T("Use WAV PCM de 16 bits."));
                         result.Channels = reader.ReadInt16(); result.SampleRate = reader.ReadInt32();
                         int byteRate = reader.ReadInt32(); short block = reader.ReadInt16(); short bits = reader.ReadInt16();
                         if ((result.Channels != 1 && result.Channels != 2) || bits != 16 || result.SampleRate < 8000 || result.SampleRate > 192000 || block != result.Channels * 2 || byteRate != result.SampleRate * block) throw new InvalidDataException();
@@ -76,7 +76,7 @@ namespace TTS
             } catch { Stop(); throw; }
         }
         private static uint HeaderSize { get { return (uint)Marshal.SizeOf(typeof(WaveHeader)); } }
-        private static void Check(uint result) { if (result != 0) throw new InvalidOperationException("Não foi possível usar o dispositivo de áudio."); }
+        private static void Check(uint result) { if (result != 0) throw new InvalidOperationException(L.T("Não foi possível usar o dispositivo de áudio.")); }
         internal void SetVolume(int percent)
         {
             if (handle == IntPtr.Zero) return;

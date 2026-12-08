@@ -23,7 +23,7 @@ namespace TTS
                 String.IsNullOrWhiteSpace((string)data["client_email"]) ||
                 String.IsNullOrWhiteSpace((string)data["private_key"]) ||
                 (string)data["token_uri"] != "https://oauth2.googleapis.com/token")
-                throw new InvalidDataException("Selecione uma chave JSON de conta de serviço do Google Cloud.");
+                throw new InvalidDataException(L.T("Selecione uma chave JSON de conta de serviço do Google Cloud."));
 
             // Construct a typed credential; never accept external-account configurations
             // or a token endpoint supplied by an arbitrary JSON document.

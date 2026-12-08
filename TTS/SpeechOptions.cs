@@ -18,6 +18,8 @@ namespace TTS
     {
         public string Provider { get; set; } = "Google Cloud";
         public string Language { get; set; } = "Portugues-BR";
+        public string UiLanguage { get; set; } = "auto";
+        public bool StartMinimized { get; set; }
         public string TwitchClientId { get; set; }
         public string TwitchRewardId { get; set; }
         public bool TwitchReadUsername { get; set; } = true;
@@ -70,7 +72,7 @@ namespace TTS
         {
             key = key.Trim();
             if (key.Length < 8 || key.Length > 4096 || key.IndexOfAny(new[] {'\r', '\n', ' ', '\t'}) >= 0)
-                throw new ArgumentException("Informe uma chave de API válida.");
+                throw new ArgumentException(L.T("Informe uma chave de API válida."));
             byte[] clear = Encoding.UTF8.GetBytes(key);
             try {
                 byte[] encrypted = ProtectedData.Protect(clear, null, DataProtectionScope.CurrentUser);

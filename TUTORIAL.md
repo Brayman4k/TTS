@@ -11,7 +11,7 @@ Escolha o provedor em **Configurações → Voz e API**. As chaves são independ
 4. Selecione uma voz e um modelo com suporte a TTS. A escolha fica salva.
 5. Digite uma frase curta e clique em **Gerar e falar**. A geração pode consumir créditos. Carregar a lista não gera áudio.
 
-O idioma é inferido a partir do texto; escolha uma voz/modelo apropriado. Vozes privadas ou clonadas aparecem conforme o acesso da sua conta. A listagem não garante que seu plano permita gerar com todas elas. Se a chave for recusada, confira as permissões; se a cota acabar, consulte o painel ElevenLabs.
+Na ElevenLabs, o idioma é detectado pelo texto automaticamente. O seletor de idioma foi removido porque não controla sotaques. Escolha uma voz/modelo apropriado. Vozes privadas ou clonadas aparecem conforme o acesso da sua conta. A listagem não garante que seu plano permita gerar com todas elas. Se a chave for recusada, confira as permissões; se a cota acabar, consulte o painel ElevenLabs.
 
 ## Google Cloud
 
@@ -134,3 +134,10 @@ Em **Configurações → Aplicativo → Tema**, escolha **Escuro** ou **Claro**.
 ## Sessão Twitch (1.4.8)
 
 Ao abrir normalmente, o TTS tenta restaurar e validar a sessão salva, sem abrir o navegador. Falhas de rede preservam a sessão local para uma nova tentativa. Autorizações expiradas ou revogadas podem exigir clicar em Conectar com Twitch novamente. A leitura dos resgates continua sendo iniciada manualmente.
+
+
+## Idiomas e inicialização minimizada (1.5.0)
+
+Em **Configurações → Aplicativo**, escolha o idioma da interface ou mantenha **Automático (idioma do Windows)**. A troca vale na próxima abertura e não altera o idioma do áudio. Os oito READMEs estão ligados no topo do README principal.
+
+Marque **Iniciar minimizado** para abrir na barra de tarefas. Marque também **Minimizar para a bandeja do Windows** para abrir direto na bandeja. Dê dois cliques no ícone para abrir e escolha **Sair** no menu para encerrar. A opção é independente de Iniciar com o Windows e não começa a receber resgates automaticamente.
